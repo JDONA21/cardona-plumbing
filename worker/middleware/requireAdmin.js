@@ -12,6 +12,11 @@ export default async function requireAdmin(req, res, next) {
       return next();
     }
 
+    // Fail closed: without the AUD tag we can't fully verify the token
+    if (!env.ACCESS_AUD) {
+      return res.status(503).json({ error: "Admin login not set up yet" });
+    }
+
     const token = req.get("cf-access-jwt-assertion");
     if (!token) return res.status(401).json({ error: "Not signed in" });
 

@@ -10,16 +10,16 @@
   "assets": {
     "directory": "./dist/client",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*"],
   },
 
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "cardona-db",
-      "database_id": "REPLACE_WITH_ID_FROM_wrangler_d1_create",
-      "migrations_dir": "migrations"
-    }
+      "database_id": "3d192e92-c4cf-4d56-8f2c-17cbf168a655",
+      "migrations_dir": "migrations",
+    },
   ],
 
   // Non-secret settings. Secrets (RESEND_API_KEY, ACCESS_AUD) go in .dev.vars locally
@@ -27,8 +27,8 @@
   "vars": {
     "ACCESS_TEAM_DOMAIN": "peak-garage-doors.cloudflareaccess.com",
     "ESTIMATE_TO": "owner@example.com,second@example.com,third@example.com",
-    "ESTIMATE_FROM": "Cardona Plumbing <estimates@example.com>"
-  }
+    "ESTIMATE_FROM": "Cardona Plumbing <estimates@example.com>",
+  },
 
   // After the domain is in Cloudflare, add:
   // "routes": [{ "pattern": "yourdomain.com", "custom_domain": true }]
