@@ -1,0 +1,22 @@
+/* Booking page: day picker and time slots */
+
+.day-strip { display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px 12px; scroll-snap-type: x mandatory; }
+.day {
+  flex: 0 0 auto; width: 68px; display: grid; justify-items: center; gap: 2px; padding: 10px 0;
+  border: 2px solid var(--silver); border-radius: var(--radius); background: #fff; cursor: pointer;
+  font: inherit; color: var(--navy-dark); scroll-snap-align: start;
+}
+.day:disabled { opacity: 0.35; cursor: default; }
+.day.selected { border-color: var(--red); background: var(--red); color: #fff; }
+.day-wd, .day-mo { font-size: 0.75rem; text-transform: uppercase; font-weight: 700; }
+.day-num { font-size: 1.4rem; font-weight: 800; line-height: 1; }
+
+.slots-heading { margin: 16px 0 10px; font-size: 1.2rem; }
+.slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.slot {
+  font: inherit; font-weight: 700; padding: 14px; border-radius: var(--radius); cursor: pointer;
+  border: 2px solid var(--water); background: #fff; color: var(--navy-dark);
+}
+.slot:hover:not(:disabled) { background: #eaf6fd; }
+.slot.selected, .slot.selected:hover { background: var(--water); color: #fff; }
+.slot:disabled { border-color: var(--silver); color: var(--muted); cursor: default; text-decoration: line-through; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { business, services } from "../config.js";
 import { formatDate, formatWindow } from "../lib/format.js";
+import "./Schedule.css";
 
 const emptyForm = { name: "", phone: "", email: "", address: "", service: "", notes: "", company: "" };
 

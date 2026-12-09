@@ -41,6 +41,7 @@ export default function Estimate() {
       <section className="section container narrow">
         <h1>Thanks! We got your request.</h1>
         <p>We'll reach out soon. For anything urgent, call <a href={business.phoneHref}>{business.phone}</a>.</p>
+        <p className="notice">{business.depositPolicy}</p>
       </section>
     );
   }
@@ -49,6 +50,7 @@ export default function Estimate() {
     <section className="section container narrow">
       <h1>Request a free estimate</h1>
       <p>Tell us what's going on. For emergencies, call <a href={business.phoneHref}>{business.phone}</a>.</p>
+      <p className="notice">{business.depositPolicy}</p>
 
       <form className="form" onSubmit={submit} noValidate>
         <Field label="Name *" error={errors.name}>
