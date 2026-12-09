@@ -15,6 +15,8 @@ export const business = {
     "Castle Rock",
   ],
   hours: "Mon–Fri 8am–5pm", // TODO: confirm hours / emergency availability
+  depositPolicy:
+    "Approved estimates require a 50% deposit before work is scheduled.",
 };
 
 // Keep in sync with SERVICES in worker/routes/estimates.js
