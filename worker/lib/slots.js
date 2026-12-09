@@ -3,6 +3,10 @@
 import { db } from "../db.js";
 import { addDays, weekday, toMinutes, toHHMM, nowLocal, daysBetween } from "./time.js";
 
+// SQL condition for "this appointment is holding its time slot".
+// Cancelled bookings, and bookings where we've suggested other times, don't hold a slot.
+export const HOLDS_SLOT = "status != 'cancelled' AND proposed_slots IS NULL";
+
 export async function loadScheduleConfig() {
   const [settings, hours] = await Promise.all([
     db().prepare("SELECT * FROM schedule_settings WHERE id = 1").first(),
@@ -34,7 +38,7 @@ export async function getAvailability(from, days) {
     db()
       .prepare(
         `SELECT date, start_time, COUNT(*) AS n FROM appointments
-         WHERE date BETWEEN ? AND ? AND status NOT IN ('cancelled')
+         WHERE date BETWEEN ? AND ? AND ${HOLDS_SLOT}
          GROUP BY date, start_time`
       )
       .bind(from, to)

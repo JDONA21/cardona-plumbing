@@ -20,3 +20,7 @@
 .slot:hover:not(:disabled) { background: #eaf6fd; }
 .slot.selected, .slot.selected:hover { background: var(--water); color: #fff; }
 .slot:disabled { border-color: var(--silver); color: var(--muted); cursor: default; text-decoration: line-through; }
+
+/* "Pick a new time" page: one option per row */
+.choose-grid { grid-template-columns: 1fr; margin: 16px 0 4px; }
+.choose-grid .slot { text-align: left; }

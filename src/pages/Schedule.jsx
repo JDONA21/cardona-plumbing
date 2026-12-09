@@ -71,11 +71,12 @@ export default function Schedule() {
   if (status === "done" && booked) {
     return (
       <section className="section container narrow">
-        <h1>You're booked!</h1>
+        <h1>Request received!</h1>
         <p className="lead-dark">
-          {formatDate(booked.date).long}, arrival between {formatWindow(booked.start_time, booked.end_time)}.
+          You requested {formatDate(booked.date).long}, arrival between {formatWindow(booked.start_time, booked.end_time)}.
         </p>
-        <p>We'll reach out to confirm. Need to change it? Call or text <a href={business.phoneHref}>{business.phone}</a>.</p>
+        <p className="notice">We're holding this time for you. We'll confirm shortly, or send you a few other times if it doesn't work on our end.</p>
+        <p>Questions? Call or text <a href={business.phoneHref}>{business.phone}</a>.</p>
       </section>
     );
   }
@@ -129,7 +130,7 @@ export default function Schedule() {
               </button>
             ))}
           </div>
-          <p className="small">Times are arrival windows, Mountain Time.</p>
+          <p className="small">Times are arrival windows, Mountain Time. We'll confirm your time after you book.</p>
         </>
       )}
 
@@ -166,7 +167,7 @@ export default function Schedule() {
           <input className="hp" name="company" value={form.company} onChange={update} tabIndex="-1" autoComplete="off" aria-hidden="true" />
           {errors.slot && <p className="error">{errors.slot}</p>}
           <button className="btn btn-red" disabled={status === "sending"}>
-            {status === "sending" ? "Booking…" : "Book this time"}
+            {status === "sending" ? "Sending…" : "Request this time"}
           </button>
         </form>
       )}
