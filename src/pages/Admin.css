@@ -64,3 +64,16 @@
 @media (max-width: 760px) {
   .appt-actions { grid-template-columns: 1fr; }
 }
+
+/* Pending bookings: confirm or suggest other times */
+.appt-pending { border-top-color: var(--red); }
+.appt-decide { margin-top: 12px; }
+.pill-waiting { background: #f2b33d; color: var(--text); }
+.struck { text-decoration: line-through; color: var(--muted); }
+.suggest { margin-top: 12px; padding: 14px; background: var(--bg); border-radius: 8px; }
+.suggest p { margin: 0 0 8px; }
+.suggest-day { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid #fff; }
+.suggest-date { width: 90px; font-weight: 700; color: var(--navy); font-size: 0.9rem; }
+.suggest-slots { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-small.picked { background: var(--water); border-color: var(--water); color: #fff; }
+.offered { margin: 0 0 8px; padding-left: 20px; }

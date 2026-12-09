@@ -27,7 +27,10 @@
   "vars": {
     "ACCESS_TEAM_DOMAIN": "peak-garage-doors.cloudflareaccess.com",
     "ESTIMATE_TO": "owner@example.com,second@example.com,third@example.com",
-    "ESTIMATE_FROM": "Cardona Plumbing <estimates@example.com>",
+    "ESTIMATE_FROM": "Cardona Plumbing <bookings@cardonaplumbingco.com>",
+    "BUSINESS_NAME": "Cardona Plumbing LLC",
+    "BUSINESS_PHONE": "719-433-9666",
+    "SITE_URL": "https://cardonaplumbingco.com",
   },
 
   // After the domain is in Cloudflare, add:

@@ -4,6 +4,7 @@ import Home from "./pages/Home.jsx";
 import Estimate from "./pages/Estimate.jsx";
 import Admin from "./pages/Admin.jsx";
 import Schedule from "./pages/Schedule.jsx";
+import ChooseTime from "./pages/ChooseTime.jsx";
 import MobileActionBar from "./components/MobileActionBar.jsx";
 
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/estimate" element={<Estimate />} />
           <Route path="/schedule" element={<Schedule />} />
+          <Route path="/choose/:token" element={<ChooseTime />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<div className="container section"><h1>Page not found</h1><Link to="/">Go home</Link></div>} />
         </Routes>
