@@ -26,7 +26,7 @@
   // and `wrangler secret put` for production.
   "vars": {
     "ACCESS_TEAM_DOMAIN": "peak-garage-doors.cloudflareaccess.com",
-    "ESTIMATE_TO": "owner@example.com,second@example.com,third@example.com",
+    "ESTIMATE_TO": "cardonaplumbing17@outlook.com",
     "ESTIMATE_FROM": "Cardona Plumbing <bookings@cardonaplumbingco.com>",
     "BUSINESS_NAME": "Cardona Plumbing LLC",
     "BUSINESS_PHONE": "719-433-9666",
