@@ -1,0 +1,19 @@
+/* Form fields, shared by the Estimate page, booking form and admin */
+
+.form { display: grid; gap: 14px; margin-top: 20px; }
+.field { display: grid; gap: 4px; font-weight: 600; }
+.field input,
+.field select,
+.field textarea {
+  font: inherit; font-weight: 400; padding: 10px 12px;
+  border: 1px solid var(--silver); border-radius: 8px; background: #fff;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus { outline: 2px solid var(--water); border-color: var(--water); }
+
+/* Checkbox + label */
+.check { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+
+/* Hidden spam-trap field */
+.hp { position: absolute; left: -9999px; height: 0; width: 0; opacity: 0; }

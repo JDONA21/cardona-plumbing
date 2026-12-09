@@ -1,0 +1,32 @@
+/* Home page */
+
+/* Hero */
+.hero { background: linear-gradient(135deg, var(--navy-dark), var(--navy)); color: #fff; }
+.hero-inner { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: center; padding: 64px 0; }
+.hero h1 { color: #fff; font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 12px; }
+.eyebrow { color: var(--water); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 8px; }
+.lead { font-size: 1.15rem; opacity: 0.92; }
+.hero-logo { background: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
+
+/* Services grid */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+
+/* Local / Upfront / Reliable band */
+.band { background: var(--navy); color: #fff; }
+.band h3 { color: #fff; }
+.why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+
+/* Areas we serve */
+.areas { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.areas li {
+  background: #fff; border: 2px solid var(--water); border-radius: 99px;
+  padding: 6px 14px; font-weight: 600; color: var(--navy);
+}
+
+/* Bottom call to action */
+.cta { text-align: center; }
+
+@media (max-width: 760px) {
+  .hero-inner, .why { grid-template-columns: 1fr; }
+  .hero-logo { display: none; }
+}

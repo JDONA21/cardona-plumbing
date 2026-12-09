@@ -1,0 +1,66 @@
+/* Admin dashboard: tabs, lists, appointments, availability */
+
+.admin-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--silver); margin: 12px 0 8px; overflow-x: auto; }
+.tab {
+  font: inherit; font-weight: 700; padding: 10px 16px; background: none; border: 0; cursor: pointer;
+  color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px;
+}
+.tab.active { color: var(--navy); border-bottom-color: var(--red); }
+
+/* Filters bar */
+.admin-filters { display: flex; align-items: center; gap: 10px; margin: 16px 0; flex-wrap: wrap; }
+.admin-filters input,
+.admin-filters select {
+  font: inherit; padding: 10px 12px; border: 1px solid var(--silver); border-radius: 8px; background: #fff;
+}
+.admin-filters input { flex: 1; min-width: 200px; }
+.range { font-weight: 700; color: var(--navy); }
+
+/* Lists */
+.admin-list { display: grid; gap: 10px; }
+.admin-row { padding: 0; }
+.row-summary {
+  width: 100%; display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+  padding: 14px 18px; background: none; border: 0; font: inherit; text-align: left; cursor: pointer;
+}
+.row-detail { padding: 0 18px 18px; display: grid; gap: 10px; }
+.message { white-space: pre-wrap; background: var(--bg); padding: 10px; border-radius: 8px; }
+
+/* Status pills */
+.pill { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; background: var(--silver); }
+.pill-new, .pill-booked { background: var(--red); color: #fff; }
+.pill-contacted, .pill-confirmed { background: var(--water); color: #fff; }
+.pill-quoted { background: var(--navy); color: #fff; }
+.pill-won, .pill-completed { background: var(--green); color: #fff; }
+.pill-cancelled, .pill-no_show { background: var(--silver); color: var(--text); }
+
+/* Appointments tab */
+.appt-day h3 { margin: 24px 0 10px; }
+.appt p { margin: 4px 0; }
+.appt-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.appt-actions { display: grid; grid-template-columns: 160px 1fr; gap: 10px; margin-top: 10px; }
+.appt-actions select,
+.appt-actions textarea { font: inherit; padding: 8px; border: 1px solid var(--silver); border-radius: 8px; }
+
+/* Availability tab */
+.availability { display: grid; gap: 16px; }
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.hours-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--bg); }
+.hours-row .check { width: 130px; }
+.hours-row input[type="time"],
+.block-form input { font: inherit; padding: 7px 10px; border: 1px solid var(--silver); border-radius: 8px; }
+.hours-row small { flex-basis: 100%; padding-left: 28px; }
+.save-row { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.block-form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.blocked-list { list-style: none; padding: 0; margin: 0; }
+.blocked-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--bg);
+}
+
+@media (max-width: 760px) {
+  .appt-actions { grid-template-columns: 1fr; }
+}

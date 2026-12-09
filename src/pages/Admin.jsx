@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import EstimatesTab from "./admin/EstimatesTab.jsx";
 import AppointmentsTab from "./admin/AppointmentsTab.jsx";
 import AvailabilityTab from "./admin/AvailabilityTab.jsx";
+import "./Admin.css";
 
 const TABS = [
   { id: "appointments", label: "Appointments", Component: AppointmentsTab },

@@ -1,0 +1,19 @@
+/* Site header and footer (used on every page, in App.jsx) */
+
+/* Header */
+.site-header { background: #fff; border-bottom: 4px solid var(--red); position: sticky; top: 0; z-index: 10; }
+.header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; }
+.brand img { height: 56px; width: auto; }
+nav { display: flex; align-items: center; gap: 18px; }
+nav a:not(.btn) { text-decoration: none; font-weight: 600; color: var(--navy); }
+nav a.active { color: var(--red); }
+
+/* Footer */
+.site-footer { background: var(--navy-dark); color: #dfe6f0; padding: 32px 0; text-align: center; }
+.site-footer a { color: #fff; }
+.site-footer p { margin: 4px 0; }
+
+@media (max-width: 760px) {
+  nav a:not(.btn) { display: none; }
+  .brand img { height: 44px; }
+}
