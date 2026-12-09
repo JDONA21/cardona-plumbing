@@ -4,16 +4,34 @@ export const business = {
   tagline: "Locally Owned & Operated",
   phone: "719-433-9666",
   phoneHref: "tel:+17194339666",
-  serviceArea: "Colorado Springs and surrounding areas", // TODO: confirm towns
+  serviceArea: "Colorado Springs, Pueblo, Castle Rock and surrounding areas",
+  serviceAreas: [
+    "Colorado Springs",
+    "Fountain",
+    "Security-Widefield",
+    "Monument",
+    "Pueblo",
+    "Pueblo West",
+    "Castle Rock",
+  ],
   hours: "Mon–Fri 8am–5pm", // TODO: confirm hours / emergency availability
 };
 
 // Keep in sync with SERVICES in worker/routes/estimates.js
 export const services = [
-  { name: "Leak repair", blurb: "Fast fixes for leaking pipes, faucets and fittings." },
-  { name: "Drain cleaning", blurb: "Clogged sinks, tubs, toilets and main lines cleared." },
+  {
+    name: "Leak repair",
+    blurb: "Fast fixes for leaking pipes, faucets and fittings.",
+  },
+  {
+    name: "Drain cleaning",
+    blurb: "Clogged sinks, tubs, toilets and main lines cleared.",
+  },
   { name: "Water heater", blurb: "Repair and replacement, tank and tankless." },
-  { name: "Fixture install / repair", blurb: "Sinks, toilets, faucets, showers and disposals." },
+  {
+    name: "Fixture install / repair",
+    blurb: "Sinks, toilets, faucets, showers and disposals.",
+  },
   { name: "Sewer line", blurb: "Inspection, repair and replacement." },
   { name: "Emergency", blurb: "Burst pipe or flooding? Call us right away." },
 ];
