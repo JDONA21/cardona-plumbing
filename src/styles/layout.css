@@ -12,8 +12,11 @@ nav a.active { color: var(--red); }
 .site-footer { background: var(--navy-dark); color: #dfe6f0; padding: 32px 0; text-align: center; }
 .site-footer a { color: #fff; }
 .site-footer p { margin: 4px 0; }
+.footer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; text-align: left; margin-bottom: 20px; }
+.footer-area { color: #b8c4d6; }
 
 @media (max-width: 760px) {
   nav a:not(.btn) { display: none; }
   .brand img { height: 44px; }
+  .footer-grid { grid-template-columns: 1fr; text-align: center; }
 }

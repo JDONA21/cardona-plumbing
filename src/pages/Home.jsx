@@ -23,6 +23,11 @@ export default function Home() {
                 Book online
               </Link>
             </div>
+            <ul className="trust-strip">
+              <li>Free estimates</li>
+              <li>Book online 24/7</li>
+              <li>Locally owned</li>
+            </ul>
           </div>
           <img className="hero-logo" src="/logo.png" alt="" />
         </div>
@@ -38,6 +43,27 @@ export default function Home() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="section container">
+        <h2>How it works</h2>
+        <ol className="steps">
+          <li>
+            <span className="step-num">1</span>
+            <h3>Reach out</h3>
+            <p>Call {business.phone}, book a time online, or send us the details.</p>
+          </li>
+          <li>
+            <span className="step-num">2</span>
+            <h3>Get a clear estimate</h3>
+            <p>We look at the job and give you the price before any work starts.</p>
+          </li>
+          <li>
+            <span className="step-num">3</span>
+            <h3>We get it fixed</h3>
+            <p>Once you approve, we schedule the work and get it done right.</p>
+          </li>
+        </ol>
       </section>
 
       <section className="section band">
