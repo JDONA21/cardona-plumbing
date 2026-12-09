@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cardona-plumbing",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-12-01",
+  // Lets Express run on Workers (node:http support)
+  "compatibility_flags": ["nodejs_compat"],
+
+  // React build is served as static files; /api/* goes to Express first
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cardona-db",
+      "database_id": "REPLACE_WITH_ID_FROM_wrangler_d1_create",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Non-secret settings. Secrets (RESEND_API_KEY, ACCESS_AUD) go in .dev.vars locally
+  // and `wrangler secret put` for production.
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "peak-garage-doors.cloudflareaccess.com",
+    "ESTIMATE_TO": "owner@example.com,second@example.com,third@example.com",
+    "ESTIMATE_FROM": "Cardona Plumbing <estimates@example.com>"
+  }
+
+  // After the domain is in Cloudflare, add:
+  // "routes": [{ "pattern": "yourdomain.com", "custom_domain": true }]
+}

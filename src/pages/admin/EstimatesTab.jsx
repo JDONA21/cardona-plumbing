@@ -1,0 +1,90 @@
+import { useEffect, useState, useCallback } from "react";
+
+const STATUSES = ["new", "contacted", "quoted", "won", "lost"];
+
+export default function EstimatesTab() {
+  const [rows, setRows] = useState([]);
+  const [filter, setFilter] = useState("");
+  const [q, setQ] = useState("");
+  const [error, setError] = useState("");
+  const [open, setOpen] = useState(null);
+
+  const load = useCallback(async () => {
+    setError("");
+    const params = new URLSearchParams();
+    if (filter) params.set("status", filter);
+    if (q) params.set("q", q);
+    const res = await fetch(`/api/admin/estimates?${params}`);
+    if (!res.ok) {
+      setError(res.status === 401 || res.status === 403 ? "You don't have access." : "Couldn't load estimates.");
+      return;
+    }
+    setRows(await res.json());
+  }, [filter, q]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function save(id, changes) {
+    const res = await fetch(`/api/admin/estimates/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(changes),
+    });
+    if (res.ok) {
+      const updated = await res.json();
+      setRows((rs) => rs.map((r) => (r.id === id ? updated : r)));
+    }
+  }
+
+  return (
+    <div>
+      <div className="admin-filters">
+        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="">All statuses</option>
+          {STATUSES.map((s) => <option key={s}>{s}</option>)}
+        </select>
+        <input placeholder="Search name, phone, email, address" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+
+      {error && <p className="error">{error}</p>}
+      {!error && rows.length === 0 && <p>No estimate requests yet.</p>}
+
+      <div className="admin-list">
+        {rows.map((r) => (
+          <div className="card admin-row" key={r.id}>
+            <button className="row-summary" onClick={() => setOpen(open === r.id ? null : r.id)}>
+              <span className={`pill pill-${r.status}`}>{r.status}</span>
+              <b>{r.name}</b>
+              <span>{r.service}</span>
+              <span className="small">{new Date(r.created_at + "Z").toLocaleString()}</span>
+            </button>
+
+            {open === r.id && (
+              <div className="row-detail">
+                <p><a href={`tel:${r.phone}`}>{r.phone}</a>{r.email && <> · <a href={`mailto:${r.email}`}>{r.email}</a></>}</p>
+                {r.address && <p>{r.address}</p>}
+                {r.message && <p className="message">{r.message}</p>}
+                <label className="field">
+                  <span>Status</span>
+                  <select value={r.status} onChange={(e) => save(r.id, { status: e.target.value })}>
+                    {STATUSES.map((s) => <option key={s}>{s}</option>)}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Notes (admins only)</span>
+                  <textarea
+                    rows="3"
+                    defaultValue={r.admin_notes || ""}
+                    onBlur={(e) => e.target.value !== (r.admin_notes || "") && save(r.id, { admin_notes: e.target.value })}
+                  />
+                </label>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

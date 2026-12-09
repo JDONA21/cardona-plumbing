@@ -1,0 +1,11 @@
+# Copy to .dev.vars for local dev. Never commit .dev.vars.
+# Production: npx wrangler secret put RESEND_API_KEY  (same for ACCESS_AUD)
+
+# Email sending for estimate notifications (leave blank to skip emails locally)
+RESEND_API_KEY=
+
+# AUD tag from the Cardona Access application (Zero Trust > Access > Applications)
+ACCESS_AUD=
+
+# Local only: lets you open /admin without Cloudflare Access. Never set this in production.
+DEV_ADMIN_BYPASS=true
