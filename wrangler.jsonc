@@ -32,4 +32,8 @@
 
   // After the domain is in Cloudflare, add:
   // "routes": [{ "pattern": "yourdomain.com", "custom_domain": true }]
+  "routes": [
+    { "pattern": "cardonaplumbingco.com", "custom_domain": true },
+    { "pattern": "www.cardonaplumbingco.com", "custom_domain": true },
+  ],
 }
