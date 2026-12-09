@@ -4,6 +4,7 @@ import Home from "./pages/Home.jsx";
 import Estimate from "./pages/Estimate.jsx";
 import Admin from "./pages/Admin.jsx";
 import Schedule from "./pages/Schedule.jsx";
+import MobileActionBar from "./components/MobileActionBar.jsx";
 
 export default function App() {
   return (
@@ -33,13 +34,29 @@ export default function App() {
       </main>
 
       <footer className="site-footer">
+        <div className="container footer-grid">
+          <div>
+            <p><b>{business.name}</b></p>
+            <p>{business.tagline}</p>
+            <p><a href={business.phoneHref}>{business.phone}</a></p>
+          </div>
+          <div>
+            <p><b>Hours</b></p>
+            <p>{business.hours}</p>
+          </div>
+          <div>
+            <p><b>Get started</b></p>
+            <p><Link to="/schedule">Book online</Link></p>
+            <p><Link to="/estimate">Free estimate</Link></p>
+          </div>
+        </div>
         <div className="container">
-          <p><b>{business.name}</b> · {business.tagline}</p>
-          <p>{business.serviceArea} · {business.hours}</p>
-          <p><a href={business.phoneHref}>{business.phone}</a></p>
+          <p className="small footer-area">Serving {business.serviceArea}</p>
           <p className="small">© {new Date().getFullYear()} {business.name}</p>
         </div>
       </footer>
+
+      <MobileActionBar />
     </>
   );
 }

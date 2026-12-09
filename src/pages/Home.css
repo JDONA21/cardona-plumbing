@@ -8,6 +8,20 @@
 .lead { font-size: 1.15rem; opacity: 0.92; }
 .hero-logo { background: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); }
 
+/* Quick trust points under the hero buttons */
+.trust-strip { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-weight: 600; }
+.trust-strip li::before { content: "✓"; color: var(--water); margin-right: 6px; font-weight: 800; }
+
+/* How it works */
+.steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.steps li { background: #fff; border-radius: var(--radius); padding: 20px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.steps h3 { margin: 10px 0 6px; }
+.steps p { margin: 0; }
+.step-num {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--red); color: #fff; font-weight: 800;
+}
+
 /* Services grid */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
 
@@ -27,6 +41,6 @@
 .cta { text-align: center; }
 
 @media (max-width: 760px) {
-  .hero-inner, .why { grid-template-columns: 1fr; }
+  .hero-inner, .why, .steps { grid-template-columns: 1fr; }
   .hero-logo { display: none; }
 }
