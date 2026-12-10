@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { business } from "../../config.js";
+import { business, services } from "../../config.js";
 import { formatDate, formatWindow } from "../../lib/format.js";
 
 const STATUSES = ["booked", "confirmed", "completed", "cancelled", "no_show"];
@@ -19,8 +19,10 @@ function chooseLink(token) {
   return `${window.location.origin}/choose/${token}`;
 }
 
-export default function AppointmentsTab() {
+export default function AppointmentsTab({ prefill, onPrefillUsed }) {
   const [from, setFrom] = useState(todayLocal());
+  const [creating, setCreating] = useState(null); // null = closed, {} = blank form, or prefilled details
+  const [flash, setFlash] = useState("");
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
   const [hideCancelled, setHideCancelled] = useState(true);
@@ -37,6 +39,14 @@ export default function AppointmentsTab() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // "Schedule this job" on an approved quote opens the form with the customer filled in
+  useEffect(() => {
+    if (prefill) {
+      setCreating(prefill);
+      onPrefillUsed?.();
+    }
+  }, [prefill, onPrefillUsed]);
 
   function replaceRow(updated) {
     setRows((rs) => rs.map((r) => (r.id === updated.id ? updated : r)));
@@ -64,6 +74,26 @@ export default function AppointmentsTab() {
         <p className="notice">
           {pending} booking{pending > 1 ? "s" : ""} waiting for you to confirm.
         </p>
+      )}
+
+      {flash && <p className="ok">{flash}</p>}
+
+      {creating ? (
+        <NewAppointment
+          initial={creating}
+          onCancel={() => setCreating(null)}
+          onCreated={(appt) => {
+            setCreating(null);
+            setFlash(`Booked ${appt.name} for ${formatDate(appt.date).long}, ${formatWindow(appt.start_time, appt.end_time)}${appt.emailed ? " and emailed them a confirmation" : ""}.`);
+            // Jump the list to show the new appointment
+            if (appt.date < from || appt.date > to) setFrom(appt.date);
+            else load();
+          }}
+        />
+      ) : (
+        <div className="hero-actions new-appt-bar">
+          <button className="btn btn-red" onClick={() => { setFlash(""); setCreating({}); }}>+ New appointment</button>
+        </div>
       )}
 
       <div className="admin-filters">
@@ -243,6 +273,162 @@ function WaitingOnCustomer({ appt, proposed }) {
       <div className="hero-actions">
         <a className="btn btn-red" href={`sms:${appt.phone}?&body=${encodeURIComponent(text)}`}>Text link to customer</a>
         <button className="btn-small" onClick={copy}>{copied ? "Copied ✓" : "Copy link"}</button>
+      </div>
+    </div>
+  );
+}
+
+// ---------- New appointment (admin) ----------
+
+function NewAppointment({ initial, onCancel, onCreated }) {
+  const [date, setDate] = useState(initial.date || todayLocal());
+  const [day, setDay] = useState(null);
+  const [slot, setSlot] = useState(null); // { start, end }
+  const [custom, setCustom] = useState(false);
+  const [customStart, setCustomStart] = useState("08:00");
+  const [customEnd, setCustomEnd] = useState("10:00");
+  const [form, setForm] = useState({
+    name: initial.name || "",
+    phone: initial.phone || "",
+    email: initial.email || "",
+    address: initial.address || "",
+    service: initial.service || "",
+    notes: initial.notes || "",
+  });
+  const [status, setStatus] = useState("confirmed");
+  const [notify, setNotify] = useState(true);
+  const [error, setError] = useState("");
+  const [full, setFull] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setSlot(null);
+    setFull(false);
+    setDay(null);
+    fetch(`/api/admin/schedule/day?date=${date}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setDay);
+  }, [date]);
+
+  function setField(e) {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  }
+
+  async function submit(allowOverbook = false) {
+    const start = custom ? customStart : slot?.start;
+    const end = custom ? customEnd : slot?.end;
+    if (!start) return setError("Pick a time.");
+    setBusy(true);
+    setError("");
+    const res = await fetch("/api/admin/appointments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...form, date, start_time: start, end_time: end, status, notify, allow_overbook: allowOverbook }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (res.status === 409 && data.full) {
+      setFull(true);
+      return setError("That slot is already full.");
+    }
+    if (!res.ok) return setError(data.error || "Couldn't save.");
+    onCreated(data);
+  }
+
+  const knownService = services.some((s) => s.name === form.service);
+
+  return (
+    <div className="card new-appt">
+      <h3>New appointment</h3>
+
+      <div className="new-appt-grid">
+        <div>
+          <label className="field">
+            <span>Date</span>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+
+          {day?.blocked && <p className="review-warnings small">This day is blocked{day.blocked.reason ? ` (${day.blocked.reason})` : ""}. You can still book it.</p>}
+          {day && !day.open && !day.blocked && <p className="review-warnings small">You're normally closed this day. You can still book it.</p>}
+          {date < todayLocal() && <p className="review-warnings small">This date is in the past.</p>}
+
+          <p className="field-label">Time</p>
+          {!day && <p className="small">Loading…</p>}
+          {day && !custom && (
+            <div className="suggest-slots">
+              {day.slots.map((s) => {
+                const isFull = s.taken >= day.capacity;
+                return (
+                  <button
+                    key={s.start}
+                    type="button"
+                    className={`btn-small ${slot?.start === s.start ? "picked" : ""} ${isFull ? "slot-full" : ""}`}
+                    onClick={() => { setSlot(s); setFull(false); setError(""); }}
+                  >
+                    {formatWindow(s.start, s.end)}
+                    <small> · {isFull ? "full" : `${s.taken}/${day.capacity}`}</small>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {custom && (
+            <div className="custom-time">
+              <input type="time" value={customStart} onChange={(e) => setCustomStart(e.target.value)} aria-label="Start time" />
+              <span>to</span>
+              <input type="time" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} aria-label="End time" />
+            </div>
+          )}
+          <label className="check custom-toggle">
+            <input type="checkbox" checked={custom} onChange={(e) => { setCustom(e.target.checked); setFull(false); setError(""); }} />
+            Custom time
+          </label>
+        </div>
+
+        <div className="new-appt-fields">
+          <label className="field"><span>Customer name *</span><input name="name" value={form.name} onChange={setField} /></label>
+          <label className="field"><span>Phone</span><input name="phone" type="tel" value={form.phone} onChange={setField} /></label>
+          <label className="field"><span>Email</span><input name="email" type="email" value={form.email} onChange={setField} /></label>
+          <label className="field"><span>Service address *</span><input name="address" value={form.address} onChange={setField} /></label>
+          <label className="field">
+            <span>Service *</span>
+            <select
+              value={knownService || !form.service ? form.service : "__other"}
+              onChange={(e) => setForm({ ...form, service: e.target.value === "__other" ? " " : e.target.value })}
+            >
+              <option value="">Choose one…</option>
+              {services.map((s) => <option key={s.name}>{s.name}</option>)}
+              <option value="__other">Other…</option>
+            </select>
+          </label>
+          {!knownService && form.service !== "" && (
+            <label className="field"><span>Describe the service</span>
+              <input name="service" value={form.service.trimStart()} onChange={setField} placeholder="e.g. Water heater replacement" />
+            </label>
+          )}
+          <label className="field"><span>Notes</span><textarea name="notes" rows="2" value={form.notes} onChange={setField} /></label>
+        </div>
+      </div>
+
+      <div className="new-appt-options">
+        <label className="check"><input type="radio" checked={status === "confirmed"} onChange={() => setStatus("confirmed")} /> Confirmed</label>
+        <label className="check"><input type="radio" checked={status === "booked"} onChange={() => setStatus("booked")} /> Pending (confirm later)</label>
+        {status === "confirmed" && form.email && (
+          <label className="check"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} /> Email the customer a confirmation</label>
+        )}
+      </div>
+
+      {error && <p className="error">{error}</p>}
+      <div className="hero-actions">
+        {full ? (
+          <>
+            <button className="btn btn-red" disabled={busy} onClick={() => submit(true)}>Double-book anyway</button>
+            <button className="btn-small" onClick={() => { setFull(false); setError(""); setSlot(null); }}>Pick another time</button>
+          </>
+        ) : (
+          <button className="btn btn-red" disabled={busy} onClick={() => submit(false)}>{busy ? "Saving…" : "Book appointment"}</button>
+        )}
+        <button className="btn-small" onClick={onCancel}>Cancel</button>
       </div>
     </div>
   );

@@ -1,9 +1,9 @@
 // Admin scheduling API (mounted under /api/admin, so requireAdmin already ran)
 import { Router } from "express";
 import { db, env } from "../db.js";
-import { loadScheduleConfig, getAvailability } from "../lib/slots.js";
+import { loadScheduleConfig, getAvailability, slotsForHours, HOLDS_SLOT } from "../lib/slots.js";
 import { sendCustomerConfirmed, sendCustomerOptions } from "../lib/email.js";
-import { DATE_RE, TIME_RE, toMinutes, nowLocal, addDays } from "../lib/time.js";
+import { DATE_RE, TIME_RE, toMinutes, nowLocal, addDays, weekday } from "../lib/time.js";
 
 const router = Router();
 const APPT_STATUSES = ["booked", "confirmed", "completed", "cancelled", "no_show"];
@@ -208,6 +208,108 @@ router.post("/appointments/:id/propose", async (req, res, next) => {
     }
 
     res.json({ ...row, link, emailed });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---------- Admin-created appointments ----------
+// Admins aren't held to the customer rules (minimum notice, booking window, blocked days),
+// so this shows every slot from the weekly hours with how many jobs are already in it.
+
+// GET /api/admin/schedule/day?date=YYYY-MM-DD
+router.get("/schedule/day", async (req, res, next) => {
+  try {
+    const date = req.query.date;
+    if (!DATE_RE.test(date ?? "")) return res.status(400).json({ error: "Bad date" });
+
+    const { settings, hours } = await loadScheduleConfig();
+    const [blocked, booked] = await Promise.all([
+      db().prepare("SELECT reason FROM blocked_dates WHERE date = ?").bind(date).first(),
+      db()
+        .prepare(`SELECT start_time, COUNT(*) AS n FROM appointments WHERE date = ? AND ${HOLDS_SLOT} GROUP BY start_time`)
+        .bind(date)
+        .all(),
+    ]);
+    const taken = new Map(booked.results.map((r) => [r.start_time, r.n]));
+    const dayHours = hours[weekday(date)];
+
+    res.json({
+      date,
+      open: !!dayHours?.enabled,
+      blocked: blocked ? { reason: blocked.reason } : null,
+      capacity: settings.capacity,
+      slots: slotsForHours({ ...dayHours, enabled: 1 }, settings.slot_minutes).map((s) => ({
+        ...s,
+        taken: taken.get(s.start) ?? 0,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/admin/appointments
+// { date, start_time, end_time, name, phone, email, address, service, notes, status, notify, allow_overbook }
+router.post("/appointments", async (req, res, next) => {
+  try {
+    const b = req.body ?? {};
+    const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+    const appt = {
+      date: str(b.date, 10),
+      start_time: str(b.start_time, 5),
+      end_time: str(b.end_time, 5),
+      name: str(b.name, 100),
+      phone: str(b.phone, 30),
+      email: str(b.email, 200),
+      address: str(b.address, 200),
+      service: str(b.service, 100),
+      notes: str(b.notes, 2000),
+      status: b.status === "booked" ? "booked" : "confirmed",
+    };
+
+    if (!DATE_RE.test(appt.date)) return res.status(400).json({ error: "Pick a date." });
+    if (!TIME_RE.test(appt.start_time) || !TIME_RE.test(appt.end_time)) return res.status(400).json({ error: "Pick a time." });
+    if (toMinutes(appt.end_time) <= toMinutes(appt.start_time)) return res.status(400).json({ error: "End time must be after start time." });
+    if (!appt.name) return res.status(400).json({ error: "Customer name is required." });
+    if (!appt.phone && !appt.email) return res.status(400).json({ error: "Add a phone number or email for the customer." });
+    if (appt.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(appt.email)) return res.status(400).json({ error: "Check the customer's email." });
+    if (!appt.address) return res.status(400).json({ error: "Service address is required." });
+    if (!appt.service) return res.status(400).json({ error: "Pick a service." });
+
+    // Full slot? Only book it if the admin said to double-book on purpose.
+    const { settings } = await loadScheduleConfig();
+    const { n } = await db()
+      .prepare(`SELECT COUNT(*) AS n FROM appointments WHERE date = ? AND start_time = ? AND ${HOLDS_SLOT}`)
+      .bind(appt.date, appt.start_time)
+      .first();
+    if (n >= settings.capacity && !b.allow_overbook) {
+      return res.status(409).json({ error: "That slot is already full.", full: true });
+    }
+
+    const row = await db()
+      .prepare(
+        `INSERT INTO appointments (date, start_time, end_time, name, phone, email, address, service, notes, status, confirmed_at, admin_notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'confirmed' THEN datetime('now') END, ?)
+         RETURNING *`
+      )
+      .bind(
+        appt.date, appt.start_time, appt.end_time, appt.name, appt.phone, appt.email, appt.address, appt.service, appt.notes,
+        appt.status, appt.status, `Added by ${req.adminEmail}`
+      )
+      .first();
+
+    let emailed = false;
+    if (b.notify && row.email && row.status === "confirmed" && env.RESEND_API_KEY) {
+      try {
+        await sendCustomerConfirmed(row, env.BUSINESS_NAME, env.BUSINESS_PHONE);
+        emailed = true;
+      } catch (emailErr) {
+        console.error("Confirmation email failed:", emailErr);
+      }
+    }
+
+    res.status(201).json({ ...row, emailed });
   } catch (err) {
     next(err);
   }

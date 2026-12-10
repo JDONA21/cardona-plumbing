@@ -126,3 +126,25 @@
 .review-to p, .review-warnings p { margin: 0; }
 .review-warnings { background: #fff6e0; border-left: 4px solid #f2b33d; padding: 12px 16px; border-radius: 6px; }
 .review-preview { border: 2px dashed var(--silver); border-radius: calc(var(--radius) + 4px); padding: 10px; background: var(--bg); }
+
+/* New appointment (admin) */
+.new-appt-bar { margin: 0 0 4px; }
+.new-appt { margin: 8px 0 12px; border-top-color: var(--red); }
+.new-appt h3 { margin-bottom: 12px; }
+.new-appt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.new-appt-grid .field input, .new-appt-grid .field select, .new-appt-grid .field textarea { width: 100%; min-width: 0; }
+.new-appt-fields { display: grid; gap: 10px; }
+.new-appt .review-warnings { margin: 8px 0; padding: 8px 12px; }
+.field-label { font-weight: 600; margin: 14px 0 6px; }
+.btn-small.slot-full { color: var(--muted); border-style: dashed; }
+.btn-small.slot-full.picked { color: #fff; }
+.custom-time { display: flex; gap: 8px; align-items: center; }
+.custom-time input { font: inherit; padding: 7px 10px; border: 1px solid var(--silver); border-radius: 8px; }
+.custom-toggle { margin-top: 10px; }
+.new-appt-options { display: flex; gap: 18px; flex-wrap: wrap; margin: 16px 0 4px; }
+@media (max-width: 760px) { .new-appt-grid { grid-template-columns: 1fr; } }
+
+/* Deposit checkbox in the quote totals */
+.totals .deposit-toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--red-dark); font-weight: 600; cursor: pointer; }
+.totals .deposit-toggle small { color: var(--muted); font-weight: 400; }
+.totals .deposit-toggle input { width: 16px; height: 16px; vertical-align: -2px; }

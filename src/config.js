@@ -16,7 +16,9 @@ export const business = {
   ],
   hours: "Mon–Fri 8am–5pm", // TODO: confirm hours / emergency availability
   depositPolicy:
-    "Approved estimates require a 50% deposit before work is scheduled.",
+    "Larger jobs require a 50% deposit before work is scheduled. Your quote will show if one is needed.",
+  // Quotes at or above this total get the 50% deposit checked automatically (can be changed per quote)
+  depositThreshold: 1000,
 };
 
 // Keep in sync with SERVICES in worker/routes/estimates.js

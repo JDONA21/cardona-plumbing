@@ -16,12 +16,14 @@ export default function Admin() {
   const [me, setMe] = useState(null);
   const [tab, setTab] = useState("appointments");
   const [quotePrefill, setQuotePrefill] = useState(null); // estimate request to start a quote from
+  const [apptPrefill, setApptPrefill] = useState(null); // approved quote to schedule
 
   useEffect(() => {
     fetch("/api/admin/me").then((r) => (r.ok ? r.json() : null)).then(setMe);
   }, []);
 
   const clearPrefill = useCallback(() => setQuotePrefill(null), []);
+  const clearApptPrefill = useCallback(() => setApptPrefill(null), []);
 
   return (
     <section className="section container">
@@ -43,7 +45,7 @@ export default function Admin() {
         ))}
       </div>
 
-      {tab === "appointments" && <AppointmentsTab />}
+      {tab === "appointments" && <AppointmentsTab prefill={apptPrefill} onPrefillUsed={clearApptPrefill} />}
       {tab === "estimates" && (
         <EstimatesTab
           onCreateQuote={(request) => {
@@ -52,7 +54,16 @@ export default function Admin() {
           }}
         />
       )}
-      {tab === "quotes" && <QuotesTab prefill={quotePrefill} onPrefillUsed={clearPrefill} />}
+      {tab === "quotes" && (
+        <QuotesTab
+          prefill={quotePrefill}
+          onPrefillUsed={clearPrefill}
+          onScheduleJob={(details) => {
+            setApptPrefill(details);
+            setTab("appointments");
+          }}
+        />
+      )}
       {tab === "availability" && <AvailabilityTab />}
     </section>
   );

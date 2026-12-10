@@ -56,7 +56,7 @@ export default function QuoteView() {
     <section className="section container quote-page">
       <QuoteDocument q={q}>
         {q.status === "approved" && (
-          <p className="notice">Approved by {q.approved_name} on {formatDay(q.responded_at)}. Thank you! We'll be in touch to collect the deposit and schedule the work.</p>
+          <p className="notice">Approved by {q.approved_name} on {formatDay(q.responded_at)}. Thank you! We'll be in touch to {q.deposit_required ? "collect the deposit and " : ""}schedule the work.</p>
         )}
         {q.status === "declined" && (
           <p className="notice">You declined this quote on {formatDay(q.responded_at)}. If anything changes, call or text {callUs}.</p>
@@ -76,7 +76,10 @@ export default function QuoteView() {
           {mode === "approve" && (
             <div className="card">
               <h3>Approve this quote</h3>
-              <p>By typing your name, you approve the work and price above. We'll contact you to collect the {formatMoney(q.deposit_cents)} deposit and schedule the job.</p>
+              <p>
+                By typing your name, you approve the work and price above. We'll contact you to
+                {q.deposit_required ? ` collect the ${formatMoney(q.deposit_cents)} deposit and` : ""} schedule the job.
+              </p>
               <label className="field">
                 <span>Your full name</span>
                 <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
