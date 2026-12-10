@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { business, services } from "../../config.js";
 import { formatDate, formatWindow } from "../../lib/format.js";
+import ScheduleWeek from "./ScheduleWeek.jsx";
 
 const STATUSES = ["booked", "confirmed", "completed", "cancelled", "no_show"];
 // What admins see for each status ("booked" = waiting for you to confirm)
@@ -23,6 +24,8 @@ export default function AppointmentsTab({ prefill, onPrefillUsed }) {
   const [from, setFrom] = useState(todayLocal());
   const [creating, setCreating] = useState(null); // null = closed, {} = blank form, or prefilled details
   const [flash, setFlash] = useState("");
+  const [view, setView] = useState("week"); // "week" calendar or "list"
+  const [refreshKey, setRefreshKey] = useState(0); // bump to reload the calendar
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
   const [hideCancelled, setHideCancelled] = useState(true);
@@ -85,16 +88,42 @@ export default function AppointmentsTab({ prefill, onPrefillUsed }) {
           onCreated={(appt) => {
             setCreating(null);
             setFlash(`Booked ${appt.name} for ${formatDate(appt.date).long}, ${formatWindow(appt.start_time, appt.end_time)}${appt.emailed ? " and emailed them a confirmation" : ""}.`);
-            // Jump the list to show the new appointment
+            // Jump the list to show the new appointment, and refresh the calendar
             if (appt.date < from || appt.date > to) setFrom(appt.date);
             else load();
+            setRefreshKey((k) => k + 1);
           }}
         />
       ) : (
         <div className="hero-actions new-appt-bar">
           <button className="btn btn-red" onClick={() => { setFlash(""); setCreating({}); }}>+ New appointment</button>
+          <div className="view-toggle" role="tablist" aria-label="View">
+            <button className={view === "week" ? "on" : ""} onClick={() => setView("week")}>Week</button>
+            <button className={view === "list" ? "on" : ""} onClick={() => setView("list")}>List</button>
+          </div>
         </div>
       )}
+
+      {/* Stays mounted while booking, so it remembers which week you were on */}
+      {view === "week" && (
+        <div hidden={!!creating}>
+        <ScheduleWeek
+          refreshKey={refreshKey}
+          onBookAt={(at) => {
+            setFlash("");
+            setCreating(at);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          onOpenInList={(date) => {
+            setFrom(date);
+            setView("list");
+          }}
+        />
+        </div>
+      )}
+
+      {view === "list" && (
+      <>
 
       <div className="admin-filters">
         <button className="btn-small" onClick={() => setFrom(shift(from, -14))}>← Earlier</button>
@@ -171,6 +200,8 @@ export default function AppointmentsTab({ prefill, onPrefillUsed }) {
           </div>
         </div>
       ))}
+      </>
+      )}
     </div>
   );
 }
@@ -307,8 +338,15 @@ function NewAppointment({ initial, onCancel, onCreated }) {
     setDay(null);
     fetch(`/api/admin/schedule/day?date=${date}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then(setDay);
-  }, [date]);
+      .then((d) => {
+        setDay(d);
+        // Coming from a click on the calendar: pick that time for them
+        if (d && initial.start_time && date === initial.date) {
+          const match = d.slots.find((s) => s.start === initial.start_time);
+          if (match) setSlot(match);
+        }
+      });
+  }, [date, initial.date, initial.start_time]);
 
   function setField(e) {
     setForm({ ...form, [e.target.name]: e.target.value });

@@ -144,6 +144,20 @@ export function sendCustomerConfirmed(appt, businessName, businessPhone) {
   });
 }
 
+export function sendCustomerRescheduled(appt, businessName, businessPhone) {
+  if (!appt.email) return;
+  return send({
+    to: [appt.email],
+    replyTo: businessAddresses()[0],
+    subject: `Your appointment with ${businessName} has a new time`,
+    html: `<p>Hi ${escapeHtml(appt.name.split(" ")[0])},</p>
+      <p>Your ${escapeHtml(appt.service.toLowerCase())} appointment has been moved to
+      <b>${escapeHtml(formatWhen(appt.date, appt.start_time, appt.end_time))}</b> (arrival window).</p>
+      <p>If that doesn't work for you, call or text ${escapeHtml(businessPhone)} and we'll find another time.</p>
+      <p>— ${escapeHtml(businessName)}</p>`,
+  });
+}
+
 export function sendCustomerOptions(appt, link, options, businessName, businessPhone) {
   if (!appt.email) return;
   const list = options
