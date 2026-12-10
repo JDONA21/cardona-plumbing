@@ -131,3 +131,46 @@ export function sendCustomerOptions(appt, link, options, businessName, businessP
       <p>— ${escapeHtml(businessName)}</p>`,
   });
 }
+
+// ---------- Quotes ----------
+
+function dollars(cents) {
+  return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+export function sendQuoteToCustomer(q, link, businessName, businessPhone) {
+  if (!q.email) return;
+  return send({
+    to: [q.email],
+    replyTo: businessAddresses()[0],
+    subject: `Your quote from ${businessName}${q.title ? `: ${q.title}` : ""}`,
+    html: `<p>Hi ${escapeHtml(q.name.split(" ")[0])},</p>
+      <p>Thanks for the opportunity. Here's your quote${q.title ? ` for <b>${escapeHtml(q.title.toLowerCase())}</b>` : ""}:</p>
+      <p style="font-size:18px"><b>Total: ${dollars(q.total_cents)}</b><br>
+      50% deposit to schedule: ${dollars(Math.round(q.total_cents / 2))}</p>
+      <p><a href="${escapeHtml(link)}">View the full quote and approve it online</a></p>
+      <p>Questions? Call or text ${escapeHtml(businessPhone)}.</p>
+      <p>— ${escapeHtml(businessName)}</p>`,
+  });
+}
+
+export function sendQuoteResponseToBusiness(q, response) {
+  const approved = response === "approved";
+  return send({
+    to: businessAddresses(),
+    replyTo: q.email,
+    subject: `Quote #${q.id} ${approved ? "APPROVED" : "declined"}: ${q.name}${q.title ? ` (${q.title})` : ""}`,
+    html: `<h2>Quote #${q.id} was ${approved ? "approved" : "declined"}</h2>
+      ${approved ? "<p>Collect the 50% deposit and get it on the schedule.</p>" : ""}
+      ${table([
+        ["Customer", q.name],
+        ["Phone", q.phone],
+        ["Email", q.email],
+        ["Address", q.address],
+        ["Job", q.title],
+        ["Total", dollars(q.total_cents)],
+        ["Deposit (50%)", dollars(Math.round(q.total_cents / 2))],
+        approved ? ["Approved by", q.approved_name] : ["Reason", q.decline_reason],
+      ])}`,
+  });
+}

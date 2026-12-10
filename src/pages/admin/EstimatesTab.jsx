@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 
 const STATUSES = ["new", "contacted", "quoted", "won", "lost"];
 
-export default function EstimatesTab() {
+export default function EstimatesTab({ onCreateQuote }) {
   const [rows, setRows] = useState([]);
   const [filter, setFilter] = useState("");
   const [q, setQ] = useState("");
@@ -66,6 +66,11 @@ export default function EstimatesTab() {
                 <p><a href={`tel:${r.phone}`}>{r.phone}</a>{r.email && <> · <a href={`mailto:${r.email}`}>{r.email}</a></>}</p>
                 {r.address && <p>{r.address}</p>}
                 {r.message && <p className="message">{r.message}</p>}
+                {onCreateQuote && (
+                  <div className="hero-actions">
+                    <button className="btn btn-red" onClick={() => onCreateQuote(r)}>Create quote</button>
+                  </div>
+                )}
                 <label className="field">
                   <span>Status</span>
                   <select value={r.status} onChange={(e) => save(r.id, { status: e.target.value })}>

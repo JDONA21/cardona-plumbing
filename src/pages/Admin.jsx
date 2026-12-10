@@ -1,24 +1,27 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import EstimatesTab from "./admin/EstimatesTab.jsx";
 import AppointmentsTab from "./admin/AppointmentsTab.jsx";
 import AvailabilityTab from "./admin/AvailabilityTab.jsx";
+import QuotesTab from "./admin/QuotesTab.jsx";
 import "./Admin.css";
 
 const TABS = [
-  { id: "appointments", label: "Appointments", Component: AppointmentsTab },
-  { id: "estimates", label: "Estimates", Component: EstimatesTab },
-  { id: "availability", label: "Availability", Component: AvailabilityTab },
+  { id: "appointments", label: "Appointments" },
+  { id: "estimates", label: "Estimate requests" },
+  { id: "quotes", label: "Quotes" },
+  { id: "availability", label: "Availability" },
 ];
 
 export default function Admin() {
   const [me, setMe] = useState(null);
   const [tab, setTab] = useState("appointments");
+  const [quotePrefill, setQuotePrefill] = useState(null); // estimate request to start a quote from
 
   useEffect(() => {
     fetch("/api/admin/me").then((r) => (r.ok ? r.json() : null)).then(setMe);
   }, []);
 
-  const { Component } = TABS.find((t) => t.id === tab);
+  const clearPrefill = useCallback(() => setQuotePrefill(null), []);
 
   return (
     <section className="section container">
@@ -39,7 +42,18 @@ export default function Admin() {
           </button>
         ))}
       </div>
-      <Component />
+
+      {tab === "appointments" && <AppointmentsTab />}
+      {tab === "estimates" && (
+        <EstimatesTab
+          onCreateQuote={(request) => {
+            setQuotePrefill(request);
+            setTab("quotes");
+          }}
+        />
+      )}
+      {tab === "quotes" && <QuotesTab prefill={quotePrefill} onPrefillUsed={clearPrefill} />}
+      {tab === "availability" && <AvailabilityTab />}
     </section>
   );
 }

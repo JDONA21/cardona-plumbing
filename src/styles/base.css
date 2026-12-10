@@ -46,6 +46,7 @@ h1, h2, h3 { line-height: 1.2; color: var(--navy-dark); }
 .btn {
   display: inline-block; padding: 12px 20px; border-radius: var(--radius);
   font-weight: 700; text-decoration: none; border: 2px solid transparent; cursor: pointer; font-size: 1rem;
+  font-family: inherit; /* <button>s don't pick up the site font on their own */
 }
 .btn-red { background: var(--red); color: #fff; }
 .btn-red:hover { background: var(--red-dark); }
