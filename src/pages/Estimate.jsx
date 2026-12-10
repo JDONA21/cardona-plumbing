@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { business, services } from "../config.js";
+import PhotoPicker from "../components/PhotoPicker.jsx";
 
 const empty = { name: "", phone: "", email: "", address: "", service: "", message: "", company: "" };
 
@@ -7,6 +8,9 @@ export default function Estimate() {
   const [form, setForm] = useState(empty);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState("idle"); // idle | sending | sent | error
+  const [photos, setPhotos] = useState({ keys: [], uploading: false });
+  const [pickerKey, setPickerKey] = useState(0); // bump to reset the photo picker
+  const onPhotosChange = useCallback((p) => setPhotos(p), []);
 
   function update(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -20,7 +24,7 @@ export default function Estimate() {
       const res = await fetch("/api/estimates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, photos: photos.keys }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 400) {
@@ -31,6 +35,7 @@ export default function Estimate() {
       if (!res.ok) throw new Error();
       setStatus("sent");
       setForm(empty);
+      setPickerKey((k) => k + 1);
     } catch {
       setStatus("error");
     }
@@ -76,12 +81,14 @@ export default function Estimate() {
           <textarea name="message" rows="5" value={form.message} onChange={update} placeholder="What's happening, and when works for you?" />
         </Field>
 
+        <PhotoPicker key={pickerKey} onChange={onPhotosChange} />
+
         {/* Honeypot for bots — hidden from people */}
         <input className="hp" name="company" value={form.company} onChange={update} tabIndex="-1" autoComplete="off" aria-hidden="true" />
 
         {status === "error" && <p className="error">Something went wrong. Please call {business.phone}.</p>}
-        <button className="btn btn-red" disabled={status === "sending"}>
-          {status === "sending" ? "Sending…" : "Send request"}
+        <button className="btn btn-red" disabled={status === "sending" || photos.uploading}>
+          {photos.uploading ? "Uploading photos…" : status === "sending" ? "Sending…" : "Send request"}
         </button>
       </form>
     </section>

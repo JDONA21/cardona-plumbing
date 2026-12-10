@@ -22,6 +22,14 @@
     },
   ],
 
+  // Photo storage (Cloudflare R2) for pictures customers attach to estimate requests
+  "r2_buckets": [
+    {
+      "binding": "PHOTOS",
+      "bucket_name": "cardona-photos",
+    },
+  ],
+
   // Non-secret settings. Secrets (RESEND_API_KEY, ACCESS_AUD) go in .dev.vars locally
   // and `wrangler secret put` for production.
   "vars": {
@@ -33,8 +41,6 @@
     "SITE_URL": "https://cardonaplumbingco.com",
   },
 
-  // After the domain is in Cloudflare, add:
-  // "routes": [{ "pattern": "yourdomain.com", "custom_domain": true }]
   "routes": [
     { "pattern": "cardonaplumbingco.com", "custom_domain": true },
     { "pattern": "www.cardonaplumbingco.com", "custom_domain": true },

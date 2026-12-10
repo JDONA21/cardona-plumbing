@@ -1,0 +1,18 @@
+/* Photo picker on the estimate form */
+
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0; }
+.photo-tile { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--bg); border: 1px solid var(--silver); }
+.photo-tile img { width: 100%; height: 100%; object-fit: cover; }
+.photo-tile.uploading img { opacity: 0.55; }
+.photo-tile.error { border-color: var(--red); }
+.photo-badge {
+  position: absolute; left: 4px; bottom: 4px; right: 4px; text-align: center;
+  background: rgba(11, 31, 71, 0.85); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 4px; border-radius: 4px;
+}
+.photo-badge.error-badge { background: var(--red); }
+.photo-remove {
+  position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%;
+  border: 0; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 1rem; line-height: 1; cursor: pointer;
+}
+.photo-add { margin-top: 4px; }
+.photo-tile.error img { visibility: hidden; }

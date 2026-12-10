@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { db } from "../db.js";
+import { db, env } from "../db.js";
+import { PHOTO_KEY_RE } from "./uploads.js";
 
 const router = Router();
 const STATUSES = ["new", "contacted", "quoted", "won", "lost"];
@@ -30,6 +31,18 @@ router.get("/estimates", async (req, res, next) => {
                  ${where.length ? "WHERE " + where.join(" AND ") : ""}
                  ORDER BY created_at DESC LIMIT 200`;
     const { results } = await db().prepare(sql).bind(...params).all();
+
+    // Attach each request's photo keys
+    if (results.length) {
+      const ids = results.map((r) => r.id);
+      const photos = await db()
+        .prepare(`SELECT estimate_id, r2_key FROM estimate_photos WHERE estimate_id IN (${ids.map(() => "?").join(", ")}) ORDER BY id`)
+        .bind(...ids)
+        .all();
+      const byEstimate = {};
+      for (const p of photos.results) (byEstimate[p.estimate_id] ??= []).push(p.r2_key);
+      results.forEach((r) => (r.photos = byEstimate[r.id] ?? []));
+    }
     res.json(results);
   } catch (err) {
     next(err);
@@ -60,6 +73,21 @@ router.patch("/estimates/:id", async (req, res, next) => {
 
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json(row);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/admin/photo?key=estimates/...  (admins only: sends the photo from R2)
+router.get("/photo", async (req, res, next) => {
+  try {
+    const key = String(req.query.key ?? "");
+    if (!PHOTO_KEY_RE.test(key) || !env.PHOTOS) return res.status(404).end();
+    const obj = await env.PHOTOS.get(key);
+    if (!obj) return res.status(404).end();
+    res.set("Content-Type", obj.httpMetadata?.contentType || "application/octet-stream");
+    res.set("Cache-Control", "private, max-age=86400");
+    res.send(Buffer.from(await obj.arrayBuffer()));
   } catch (err) {
     next(err);
   }
