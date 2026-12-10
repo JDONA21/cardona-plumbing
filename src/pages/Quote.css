@@ -1,0 +1,42 @@
+/* Customer quote page (/quote/:token). Also prints cleanly. */
+
+.quote-page { max-width: 820px; }
+.quote-doc { background: #fff; border-radius: var(--radius); padding: 32px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); border-top: 4px solid var(--red); }
+.quote-top { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
+.quote-logo { width: 180px; }
+.quote-meta { text-align: right; }
+.quote-meta h1 { margin: 0 0 6px; font-size: 1.6rem; }
+.quote-meta p { margin: 2px 0; color: var(--muted); }
+.quote-for { margin: 24px 0 16px; }
+.quote-for p { margin: 2px 0; }
+.quote-title { margin-top: 10px !important; font-weight: 700; color: var(--navy); font-size: 1.1rem; }
+
+.quote-table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; }
+.quote-table th { text-align: left; font-size: 0.8rem; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--silver); padding: 8px 6px; }
+.quote-table td { padding: 10px 6px; border-bottom: 1px solid var(--bg); vertical-align: top; }
+.quote-table .num { text-align: right; white-space: nowrap; }
+.taxmark { color: var(--muted); }
+
+.quote-totals { margin-left: auto; max-width: 360px; }
+.quote-totals div { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; }
+.quote-totals .grand { border-top: 2px solid var(--navy); margin-top: 6px; padding-top: 8px; font-size: 1.2rem; font-weight: 800; color: var(--navy-dark); }
+.quote-totals .deposit { color: var(--red-dark); font-weight: 700; }
+.quote-notes { margin-top: 20px; padding: 12px; background: var(--bg); border-radius: 8px; white-space: pre-wrap; }
+.quote-notes p { margin: 0; }
+.quote-fine { margin-top: 16px; }
+.quote-actions { margin-top: 20px; display: grid; gap: 12px; }
+
+@media (max-width: 600px) {
+  .quote-doc { padding: 20px; }
+  .quote-top { flex-direction: column; }
+  .quote-meta { text-align: left; }
+  .quote-logo { width: 140px; }
+}
+
+/* Printing: just the quote */
+@media print {
+  .site-header, .site-footer, .mobile-bar, .no-print { display: none !important; }
+  body { background: #fff; padding: 0 !important; }
+  .section { padding: 0; }
+  .quote-doc { box-shadow: none; border: 0; padding: 0; }
+}

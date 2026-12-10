@@ -8,6 +8,8 @@ import estimatesRouter from "./routes/estimates.js";
 import adminRouter from "./routes/admin.js";
 import scheduleRouter from "./routes/schedule.js";
 import adminScheduleRouter from "./routes/adminSchedule.js";
+import quotesRouter from "./routes/quotes.js";
+import adminQuotesRouter from "./routes/adminQuotes.js";
 import requireAdmin from "./middleware/requireAdmin.js";
 
 const app = express();
@@ -20,9 +22,10 @@ app.get("/api/health", (req, res) => {
 // Public
 app.use("/api/estimates", estimatesRouter);
 app.use("/api/schedule", scheduleRouter);
+app.use("/api/quotes", quotesRouter);
 
 // Admin only (Cloudflare Access in front + JWT check in requireAdmin)
-app.use("/api/admin", requireAdmin, adminRouter, adminScheduleRouter);
+app.use("/api/admin", requireAdmin, adminRouter, adminScheduleRouter, adminQuotesRouter);
 
 app.use("/api", (req, res) => {
   res.status(404).json({ error: "Not found" });
