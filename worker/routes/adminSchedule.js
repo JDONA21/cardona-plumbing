@@ -2,7 +2,7 @@
 import { Router } from "express";
 import { db, env } from "../db.js";
 import { loadScheduleConfig, getAvailability, slotsForHours, HOLDS_SLOT } from "../lib/slots.js";
-import { sendCustomerConfirmed, sendCustomerOptions } from "../lib/email.js";
+import { sendCustomerConfirmed, sendCustomerOptions, sendCustomerRescheduled } from "../lib/email.js";
 import { DATE_RE, TIME_RE, toMinutes, nowLocal, addDays, weekday } from "../lib/time.js";
 
 const router = Router();
@@ -310,6 +310,62 @@ router.post("/appointments", async (req, res, next) => {
     }
 
     res.status(201).json({ ...row, emailed });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/admin/appointments/:id/move  { date, start_time, end_time, allow_overbook }
+// Used by drag-and-drop on the calendar and the "Move…" button. Doesn't email anyone by itself.
+router.post("/appointments/:id/move", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const { date, start_time, end_time, allow_overbook } = req.body ?? {};
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "Bad id" });
+    if (!DATE_RE.test(date ?? "") || !TIME_RE.test(start_time ?? "") || !TIME_RE.test(end_time ?? "")) {
+      return res.status(400).json({ error: "Pick a day and time." });
+    }
+    if (toMinutes(end_time) <= toMinutes(start_time)) return res.status(400).json({ error: "End time must be after start time." });
+
+    const appt = await db().prepare("SELECT * FROM appointments WHERE id = ?").bind(id).first();
+    if (!appt) return res.status(404).json({ error: "Not found" });
+    if (appt.status === "cancelled") return res.status(400).json({ error: "This appointment is cancelled." });
+
+    // Is the new spot full? (Don't count this appointment itself.)
+    const { settings } = await loadScheduleConfig();
+    const { n } = await db()
+      .prepare(`SELECT COUNT(*) AS n FROM appointments WHERE date = ? AND start_time = ? AND id != ? AND ${HOLDS_SLOT}`)
+      .bind(date, start_time, id)
+      .first();
+    if (n >= settings.capacity && !allow_overbook) {
+      return res.status(409).json({ error: "That slot is already full.", full: true });
+    }
+
+    // Moving it means the admin picked the time, so any "pick a new time" offer is withdrawn
+    const row = await db()
+      .prepare(
+        `UPDATE appointments
+         SET date = ?, start_time = ?, end_time = ?, proposed_slots = NULL, updated_at = datetime('now')
+         WHERE id = ? RETURNING *`
+      )
+      .bind(date, start_time, end_time, id)
+      .first();
+
+    res.json({ ...row, previous: { date: appt.date, start_time: appt.start_time, end_time: appt.end_time } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/admin/appointments/:id/notify-change: email the customer their new time
+router.post("/appointments/:id/notify-change", async (req, res, next) => {
+  try {
+    const appt = await db().prepare("SELECT * FROM appointments WHERE id = ?").bind(Number(req.params.id)).first();
+    if (!appt) return res.status(404).json({ error: "Not found" });
+    if (!appt.email) return res.status(400).json({ error: "No email on file for this customer." });
+    if (!env.RESEND_API_KEY) return res.status(503).json({ error: "Email isn't set up here." });
+    await sendCustomerRescheduled(appt, env.BUSINESS_NAME, env.BUSINESS_PHONE);
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }
