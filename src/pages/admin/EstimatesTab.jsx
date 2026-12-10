@@ -26,6 +26,18 @@ export default function EstimatesTab({ onCreateQuote }) {
     load();
   }, [load]);
 
+  async function remove(r) {
+    if (!window.confirm(`Delete ${r.name}'s estimate request${r.photos?.length ? " and its photos" : ""}? This can't be undone.`)) return;
+    const res = await fetch(`/api/admin/estimates/${r.id}`, { method: "DELETE" });
+    if (res.ok) {
+      setRows((rs) => rs.filter((x) => x.id !== r.id));
+      setOpen(null);
+    } else {
+      const data = await res.json().catch(() => ({}));
+      window.alert(data.error || "Couldn't delete it.");
+    }
+  }
+
   async function save(id, changes) {
     const res = await fetch(`/api/admin/estimates/${id}`, {
       method: "PATCH",
@@ -82,6 +94,11 @@ export default function EstimatesTab({ onCreateQuote }) {
                 {onCreateQuote && (
                   <div className="hero-actions">
                     <button className="btn btn-red" onClick={() => onCreateQuote(r)}>Create quote</button>
+                  </div>
+                )}
+                {r.status !== "won" && (
+                  <div className="danger-row">
+                    <button className="btn-danger" onClick={() => remove(r)}>Delete request{r.photos?.length ? " and photos" : ""}</button>
                   </div>
                 )}
                 <label className="field">

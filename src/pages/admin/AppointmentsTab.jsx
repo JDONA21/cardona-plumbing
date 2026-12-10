@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { business, services } from "../../config.js";
 import { formatDate, formatWindow } from "../../lib/format.js";
 import ScheduleWeek from "./ScheduleWeek.jsx";
+import JobRecord from "./JobRecord.jsx";
+import { PAYMENT_LABELS } from "../../lib/payment.js";
 
 const STATUSES = ["booked", "confirmed", "completed", "cancelled", "no_show"];
 // What admins see for each status ("booked" = waiting for you to confirm)
@@ -50,6 +52,18 @@ export default function AppointmentsTab({ prefill, onPrefillUsed }) {
       onPrefillUsed?.();
     }
   }, [prefill, onPrefillUsed]);
+
+  async function removeAppt(a) {
+    if (!window.confirm(`Delete ${a.name}'s appointment on ${formatDate(a.date).long}? This can't be undone.`)) return;
+    const res = await fetch(`/api/admin/appointments/${a.id}`, { method: "DELETE" });
+    if (res.ok) {
+      setRows((rs) => rs.filter((r) => r.id !== a.id));
+      setRefreshKey((k) => k + 1);
+    } else {
+      const data = await res.json().catch(() => ({}));
+      window.alert(data.error || "Couldn't delete it.");
+    }
+  }
 
   function replaceRow(updated) {
     setRows((rs) => rs.map((r) => (r.id === updated.id ? updated : r)));
@@ -151,8 +165,13 @@ export default function AppointmentsTab({ prefill, onPrefillUsed }) {
                 <div className={`card appt ${isPending ? "appt-pending" : ""}`} key={a.id}>
                   <div className="appt-top">
                     <b className={waiting ? "struck" : ""}>{formatWindow(a.start_time, a.end_time)}</b>
-                    <span className={`pill pill-${waiting ? "waiting" : a.status}`}>
-                      {waiting ? "Waiting on customer" : LABELS[a.status]}
+                    <span>
+                      {a.status === "completed" && a.payment_status !== "unpaid" && (
+                        <span className={`pill pill-pay-${a.payment_status}`}>{PAYMENT_LABELS[a.payment_status]}</span>
+                      )}{" "}
+                      <span className={`pill pill-${waiting ? "waiting" : a.status}`}>
+                        {waiting ? "Waiting on customer" : LABELS[a.status]}
+                      </span>
                     </span>
                   </div>
                   <p><b>{a.name}</b> · {a.service}</p>
@@ -194,6 +213,14 @@ export default function AppointmentsTab({ prefill, onPrefillUsed }) {
                       onBlur={(e) => e.target.value !== (a.admin_notes || "") && save(a.id, { admin_notes: e.target.value })}
                     />
                   </div>
+
+                  {a.status === "completed" && <JobRecord appt={a} onSaved={replaceRow} />}
+
+                  {a.status !== "completed" && (
+                    <div className="danger-row">
+                      <button className="btn-danger" onClick={() => removeAppt(a)}>Delete appointment</button>
+                    </div>
+                  )}
                 </div>
               );
             })}

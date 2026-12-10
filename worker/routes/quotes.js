@@ -30,6 +30,9 @@ function publicView(q) {
     sent_at: q.sent_at,
     responded_at: q.responded_at,
     approved_name: q.approved_name,
+    payment_status: q.payment_status,
+    deposit_paid_at: q.deposit_paid_at,
+    paid_at: q.paid_at,
   };
 }
 

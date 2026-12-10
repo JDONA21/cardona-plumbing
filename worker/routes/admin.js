@@ -93,4 +93,26 @@ router.get("/photo", async (req, res, next) => {
   }
 });
 
+// DELETE /api/admin/estimates/:id  (not Won ones; also deletes its photos)
+router.delete("/estimates/:id", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const est = await db().prepare("SELECT status FROM estimates WHERE id = ?").bind(id).first();
+    if (!est) return res.status(404).json({ error: "Not found" });
+    if (est.status === "won") return res.status(400).json({ error: "Won requests are kept with the job's records." });
+
+    const { results: photos } = await db().prepare("SELECT r2_key FROM estimate_photos WHERE estimate_id = ?").bind(id).all();
+    if (photos.length && env.PHOTOS) await env.PHOTOS.delete(photos.map((p) => p.r2_key));
+
+    await db().batch([
+      db().prepare("DELETE FROM estimate_photos WHERE estimate_id = ?").bind(id),
+      db().prepare("UPDATE quotes SET estimate_id = NULL WHERE estimate_id = ?").bind(id), // keep any quotes, just unlink
+      db().prepare("DELETE FROM estimates WHERE id = ?").bind(id),
+    ]);
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

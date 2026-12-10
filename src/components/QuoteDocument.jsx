@@ -2,6 +2,7 @@
 // AND the admin "Review & send" preview, so what Izaak reviews is exactly what the customer sees.
 import { business } from "../config.js";
 import { formatMoney } from "../lib/money.js";
+import { PAYMENT_LABELS } from "../lib/payment.js";
 import "../pages/Quote.css";
 
 export function formatDay(sqlDate) {
@@ -22,6 +23,17 @@ export default function QuoteDocument({ q, children }) {
           <p>{business.name}<br />{business.phone}</p>
         </div>
       </header>
+
+      {q.payment_status && q.payment_status !== "unpaid" && (
+        <div className={`paid-badge paid-${q.payment_status}`}>
+          <b>{PAYMENT_LABELS[q.payment_status]}</b>
+          <span>
+            {q.payment_status === "paid"
+              ? `${formatMoney(q.total_cents)} received${q.paid_at ? ` ${formatDay(q.paid_at)}` : ""}. Thank you!`
+              : `${formatMoney(q.deposit_cents)} deposit received${q.deposit_paid_at ? ` ${formatDay(q.deposit_paid_at)}` : ""}. Balance due: ${formatMoney(q.total_cents - q.deposit_cents)}`}
+          </span>
+        </div>
+      )}
 
       <div className="quote-for">
         <p className="small">Prepared for</p>
