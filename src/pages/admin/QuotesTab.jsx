@@ -390,7 +390,7 @@ function QuoteEditor({ initial, onClose, onScheduleJob }) {
           <p><b>Customer link</b></p>
           <p className="small">They can view, print, and approve the quote here. {quote.status === "sent" ? "Edits you save show up on it right away." : ""}</p>
           <div className="hero-actions">
-            {form.phone && <a className="btn btn-red" href={`sms:${form.phone}?&body=${encodeURIComponent(smsText)}`}>Text link to customer</a>}
+            {form.phone && <a className="btn btn-red phone-only" href={`sms:${form.phone}?&body=${encodeURIComponent(smsText)}`}>Text link to customer</a>}
             <button className="btn-small" onClick={() => navigator.clipboard?.writeText(link).then(() => setMsg("Link copied ✓"), () => window.prompt("Copy this link:", link))}>Copy link</button>
             <a className="btn-small" href={link} target="_blank" rel="noreferrer">Open customer view</a>
           </div>

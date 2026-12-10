@@ -71,3 +71,9 @@ h1, h2, h3 { line-height: 1.2; color: var(--navy-dark); }
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); border-top: 4px solid var(--water);
 }
 .card h3 { margin-top: 0; }
+
+/* Only show on phones/tablets (e.g. "Text link to customer" opens the phone's Messages app).
+   Hidden on computers with a mouse, where there's usually no texting app. */
+@media (hover: hover) and (pointer: fine) {
+  .phone-only { display: none !important; }
+}
