@@ -21,7 +21,36 @@ export function formatWhen(date, start, end) {
   return end ? `${day}, ${t(start)} – ${t(end)}` : `${day}, ${t(start)}`;
 }
 
+// Branded wrapper for every email: logo, red accent line, white card, footer.
+// Email apps ignore most CSS, so this uses tables and inline styles on purpose.
+function layout(innerHtml) {
+  const site = env.SITE_URL || "https://cardonaplumbingco.com";
+  const name = escapeHtml(env.BUSINESS_NAME || "Cardona Plumbing LLC");
+  const phone = env.BUSINESS_PHONE || "719-433-9666";
+  const tel = "+1" + phone.replace(/\D/g, "");
+  return `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f7fa;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f7fa;padding:24px 12px;">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:10px;border-top:4px solid #c8202f;font-family:Arial,Helvetica,sans-serif;color:#1b2433;font-size:16px;line-height:1.55;">
+      <tr><td align="center" style="padding:24px 24px 8px;">
+        <a href="${site}"><img src="${site}/email-logo.jpg" width="220" alt="${name}" style="display:block;width:220px;max-width:100%;height:auto;border:0;"></a>
+      </td></tr>
+      <tr><td style="padding:8px 28px 24px;">${innerHtml}</td></tr>
+      <tr><td style="padding:16px 28px;background:#0b1f47;border-radius:0 0 10px 10px;color:#dfe6f0;font-size:13px;text-align:center;">
+        <b style="color:#ffffff;">${name}</b> &middot; Locally Owned &amp; Operated<br>
+        <a href="tel:${tel}" style="color:#ffffff;">${escapeHtml(phone)}</a> &middot;
+        <a href="${site}" style="color:#ffffff;">${site.replace(/^https?:\/\//, "")}</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`;
+}
+
 async function send({ to, subject, html, replyTo }) {
+  html = layout(html);
   if (!env.RESEND_API_KEY) {
     console.log(`RESEND_API_KEY not set, skipping email: ${subject}`);
     return;
@@ -126,7 +155,8 @@ export function sendCustomerOptions(appt, link, options, businessName, businessP
     html: `<p>Hi ${escapeHtml(appt.name.split(" ")[0])},</p>
       <p>Thanks for booking with us. The time you picked doesn't work on our end, but these do:</p>
       <ul>${list}</ul>
-      <p><a href="${escapeHtml(link)}">Click here to pick the one that works for you</a>, and you're confirmed.</p>
+      <p style="margin:20px 0;"><a href="${escapeHtml(link)}" style="background:#c8202f;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px;display:inline-block;">Pick a new time</a></p>
+      <p>Tap the button and choose the one that works for you, and you're confirmed.</p>
       <p>None of them work? Call or text ${escapeHtml(businessPhone)}.</p>
       <p>— ${escapeHtml(businessName)}</p>`,
   });
@@ -149,7 +179,7 @@ export function sendQuoteToCustomer(q, link, businessName, businessPhone) {
       <p style="font-size:18px"><b>Total: ${dollars(q.total_cents)}</b>${
         q.deposit_required ? `<br>50% deposit to schedule: ${dollars(Math.round(q.total_cents / 2))}` : ""
       }</p>
-      <p><a href="${escapeHtml(link)}">View the full quote and approve it online</a></p>
+      <p style="margin:20px 0;"><a href="${escapeHtml(link)}" style="background:#c8202f;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px;display:inline-block;">View &amp; approve your quote</a></p>
       <p>Questions? Call or text ${escapeHtml(businessPhone)}.</p>
       <p>— ${escapeHtml(businessName)}</p>`,
   });

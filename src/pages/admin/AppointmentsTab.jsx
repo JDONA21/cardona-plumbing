@@ -271,7 +271,7 @@ function WaitingOnCustomer({ appt, proposed }) {
         {appt.email && " (They'll also get it by email once email notifications are set up.)"}
       </p>
       <div className="hero-actions">
-        <a className="btn btn-red" href={`sms:${appt.phone}?&body=${encodeURIComponent(text)}`}>Text link to customer</a>
+        <a className="btn btn-red phone-only" href={`sms:${appt.phone}?&body=${encodeURIComponent(text)}`}>Text link to customer</a>
         <button className="btn-small" onClick={copy}>{copied ? "Copied ✓" : "Copy link"}</button>
       </div>
     </div>
