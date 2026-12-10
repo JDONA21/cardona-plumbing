@@ -7,10 +7,12 @@ import Schedule from "./pages/Schedule.jsx";
 import ChooseTime from "./pages/ChooseTime.jsx";
 import QuoteView from "./pages/QuoteView.jsx";
 import MobileActionBar from "./components/MobileActionBar.jsx";
+import PageMeta from "./components/PageMeta.jsx";
 
 export default function App() {
   return (
     <>
+      <PageMeta />
       <header className="site-header">
         <div className="container header-inner">
           <Link to="/" className="brand">
@@ -56,7 +58,7 @@ export default function App() {
         </div>
         <div className="container">
           <p className="small footer-area">Serving {business.serviceArea}</p>
-          <p className="small">© {new Date().getFullYear()} {business.name}</p>
+          <p className="small">Â© {new Date().getFullYear()} {business.name}</p>
         </div>
       </footer>
 

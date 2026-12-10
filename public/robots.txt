@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /choose/
+Disallow: /quote/
+
+Sitemap: https://cardonaplumbingco.com/sitemap.xml
