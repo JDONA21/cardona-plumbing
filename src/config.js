@@ -29,13 +29,13 @@ export const services = [
   },
   {
     name: "Drain cleaning",
-    blurb: "Clogged sinks, tubs, toilets and main lines cleared.",
+    blurb: "Clogged sinks, tubs, showers and toilets cleared.",
   },
   { name: "Water heater", blurb: "Repair and replacement, tank and tankless." },
   {
     name: "Fixture install / repair",
     blurb: "Sinks, toilets, faucets, showers and disposals.",
   },
-  { name: "Sewer line", blurb: "Inspection, repair and replacement." },
+  { name: "Sewer line", blurb: "Repair and replacement of sewer lines inside the home." },
   { name: "Emergency", blurb: "Burst pipe or flooding? Call us right away." },
 ];
