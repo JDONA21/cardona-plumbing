@@ -413,24 +413,48 @@ router.put("/appointments/:id/job", async (req, res, next) => {
 // GET /api/admin/warranty?q=smith  (completed jobs, newest first)
 router.get("/warranty", async (req, res, next) => {
   try {
-    const q = String(req.query.q ?? "").trim().slice(0, 100);
-    const like = `%${q}%`;
+    // Every word has to show up somewhere (name, phone, email, address, service, or work done),
+    // so "jesus cardona jr" finds "Jesus Cardona" and "smith water heater" finds Smith's water heater job.
+    // Tiny words like "jr" or "st" are skipped; phone numbers match with or without dashes.
+    const words = String(req.query.q ?? "")
+      .toLowerCase()
+      .slice(0, 100)
+      .split(/\s+/)
+      .map((w) => w.replace(/[.,]/g, ""))
+      .filter((w) => w.length >= 3 || /^\d+$/.test(w))
+      .slice(0, 6);
+
+    const PHONE_DIGITS = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, '-', ''), ' ', ''), '(', ''), ')', ''), '.', '')";
+    const where = [];
+    const binds = [];
+    for (const w of words) {
+      const digits = w.replace(/\D/g, "");
+      if (digits.length >= 3 && /^[\d()\-+]+$/.test(w)) {
+        where.push(`${PHONE_DIGITS} LIKE ?`);
+        binds.push(`%${digits}%`);
+      } else {
+        const like = `%${w}%`;
+        where.push("(name LIKE ? OR email LIKE ? OR address LIKE ? OR service LIKE ? OR work_summary LIKE ?)");
+        binds.push(like, like, like, like, like);
+      }
+    }
+
     const { results } = await db()
       .prepare(
         `SELECT id, date, start_time, end_time, name, phone, email, address, service, notes,
                 work_summary, job_total_cents, warranty_until, payment_status, completed_at
          FROM appointments
-         WHERE status = 'completed'
-           ${q ? "AND (name LIKE ? OR phone LIKE ? OR email LIKE ? OR address LIKE ? OR work_summary LIKE ?)" : ""}
+         WHERE status = 'completed' ${where.map((c) => `AND ${c}`).join(" ")}
          ORDER BY date DESC, start_time DESC LIMIT 200`
       )
-      .bind(...(q ? [like, like, like, like, like] : []))
+      .bind(...binds)
       .all();
     res.json({ today: nowLocal().date, jobs: results });
   } catch (err) {
     next(err);
   }
 });
+
 
 // DELETE /api/admin/appointments/:id  (completed jobs are kept for warranty records)
 router.delete("/appointments/:id", async (req, res, next) => {
