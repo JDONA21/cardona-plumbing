@@ -31,6 +31,10 @@ export default function WarrantyTab() {
     <div>
       <div className="admin-filters">
         <input
+          type="search"
+          name="warranty-search"
+          autoComplete="off"
+          aria-label="Search completed jobs"
           placeholder="Search by name, phone, email, address, or work done"
           value={q}
           onChange={(e) => setQ(e.target.value)}
