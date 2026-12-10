@@ -224,3 +224,42 @@
 .cal-toast .btn-small { background: #fff; }
 .cal-toast .icon-btn { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.4); }
 .suggest-slots .btn-small:disabled { opacity: 0.5; cursor: default; }
+
+/* Delete buttons */
+.btn-danger {
+  font: inherit; font-size: 0.85rem; font-weight: 600; padding: 7px 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid #e3a3a9; background: #fff; color: var(--red-dark);
+}
+.btn-danger:hover { background: #fdecee; border-color: var(--red); }
+.danger-row { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--silver); }
+
+/* Payment pills */
+.pill-pay-deposit_paid { background: #fff0c2; color: #6b4b00; }
+.pill-pay-paid { background: var(--green); color: #fff; }
+.pill-pay-unpaid { background: var(--silver); color: var(--text); }
+.payment-card p { margin: 0 0 8px; }
+.pay-options { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.pay-option { font: inherit; font-weight: 700; padding: 10px 14px; border-radius: 8px; border: 2px solid var(--silver); background: #fff; color: var(--navy); cursor: pointer; }
+.pay-option small { font-weight: 400; color: var(--muted); }
+.pay-option.on { color: #fff; }
+.pay-option.on small { color: #fff; opacity: 0.85; }
+.pay-option.on.pay-unpaid { background: var(--muted); border-color: var(--muted); }
+.pay-option.on.pay-deposit_paid { background: #c98a00; border-color: #c98a00; }
+.pay-option.on.pay-paid { background: var(--green); border-color: var(--green); }
+
+/* Job record on completed appointments */
+.job-record { margin-top: 12px; padding: 14px; background: #f1f7f3; border: 1px solid #cfe5d7; border-radius: 8px; display: grid; gap: 10px; }
+.job-record-title { margin: 0; }
+.job-record .field textarea, .job-record .field input, .job-record .field select { width: 100%; min-width: 0; }
+.job-record-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.warranty-presets { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+/* Warranty tab */
+.warranty-card p { margin: 4px 0; }
+.warranty-card.w-active { border-top-color: var(--green); }
+.warranty-card.w-expired { border-top-color: var(--muted); }
+.warranty-card.w-none { border-top-color: var(--silver); }
+.pill-w-active { background: var(--green); color: #fff; }
+.pill-w-expired { background: var(--muted); color: #fff; }
+.pill-w-none { background: var(--silver); color: var(--text); }
+.w-soon { color: #a15c00; }

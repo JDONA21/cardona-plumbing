@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { business } from "../../config.js";
 import { formatMoney, dollarsToCents, centsToInput, quoteTotals } from "../../lib/money.js";
 import QuoteDocument from "../../components/QuoteDocument.jsx";
+import { PAYMENT_LABELS } from "../../lib/payment.js";
 
 const STATUS_LABELS = { draft: "Draft", sent: "Sent", approved: "Approved", declined: "Declined" };
 
@@ -84,6 +85,9 @@ export default function QuotesTab({ prefill, onPrefillUsed, onScheduleJob }) {
               <b>#{q.id} · {q.name}</b>
               {q.title && <span className="small"> · {q.title}</span>}
             </span>
+            {q.payment_status && q.payment_status !== "unpaid" && (
+              <span className={`pill pill-pay-${q.payment_status}`}>{PAYMENT_LABELS[q.payment_status]}</span>
+            )}
             <b>{formatMoney(q.total_cents)}</b>
           </button>
         ))}
@@ -215,9 +219,26 @@ function QuoteEditor({ initial, onClose, onScheduleJob }) {
   }
 
   async function remove() {
-    if (!window.confirm("Delete this draft?")) return;
+    const what = quote.status === "draft" ? "this draft" : `quote #${quote.id}`;
+    const extra = quote.status === "sent" ? " The customer's link will stop working." : "";
+    if (!window.confirm(`Delete ${what}?${extra} This can't be undone.`)) return;
     const res = await fetch(`/api/admin/quotes/${quote.id}`, { method: "DELETE" });
-    if (res.ok) onClose();
+    if (res.ok) return onClose();
+    const data = await res.json().catch(() => ({}));
+    setError(data.error || "Couldn't delete it.");
+  }
+
+  async function setPayment(payment_status) {
+    setError("");
+    const res = await fetch(`/api/admin/quotes/${quote.id}/payment`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payment_status }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return setError(data.error || "Couldn't update payment.");
+    setQuote(data);
+    setMsg(`Marked ${PAYMENT_LABELS[payment_status].toLowerCase()} ✓`);
   }
 
   const link = quote.view_token ? quoteLink(quote.view_token) : null;
@@ -246,6 +267,9 @@ function QuoteEditor({ initial, onClose, onScheduleJob }) {
         <button className="btn-small" onClick={onClose}>← All quotes</button>
         <h2>{quote.id ? `Quote #${quote.id}` : "New quote"}</h2>
         {quote.status && <span className={`pill pill-q-${quote.status}`}>{STATUS_LABELS[quote.status]}</span>}
+        {quote.payment_status && quote.payment_status !== "unpaid" && (
+          <span className={`pill pill-pay-${quote.payment_status}`}>{PAYMENT_LABELS[quote.payment_status]}</span>
+        )}
       </div>
 
       {locked && (
@@ -381,7 +405,41 @@ function QuoteEditor({ initial, onClose, onScheduleJob }) {
           <button className="btn btn-red" disabled={busy} onClick={review}>
             {quote.status === "sent" ? "Review & re-send" : "Review & send"}
           </button>
-          {quote.status === "draft" && <button className="btn-small" onClick={remove}>Delete draft</button>}
+          {quote.id && <button className="btn-danger" onClick={remove}>{quote.status === "draft" ? "Delete draft" : "Delete quote"}</button>}
+        </div>
+      )}
+      {quote.status === "declined" && (
+        <div className="danger-row">
+          <button className="btn-danger" onClick={remove}>Delete quote</button>
+        </div>
+      )}
+
+      {(quote.status === "sent" || quote.status === "approved") && (
+        <div className="card payment-card">
+          <p><b>Payment</b></p>
+          <div className="pay-options">
+            {Object.entries(PAYMENT_LABELS)
+              .filter(([v]) => v !== "deposit_paid" || quote.deposit_required)
+              .map(([v, l]) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={`pay-option ${quote.payment_status === v ? `on pay-${v}` : ""}`}
+                  onClick={() => quote.payment_status !== v && setPayment(v)}
+                >
+                  {l}
+                  {v === "deposit_paid" && <small> {formatMoney(Math.round(quote.total_cents / 2))}</small>}
+                  {v === "paid" && <small> {formatMoney(quote.total_cents)}</small>}
+                </button>
+              ))}
+          </div>
+          <p className="small">
+            {quote.paid_at
+              ? `Paid in full ${new Date(quote.paid_at.replace(" ", "T") + "Z").toLocaleDateString()}.`
+              : quote.deposit_paid_at
+              ? `Deposit paid ${new Date(quote.deposit_paid_at.replace(" ", "T") + "Z").toLocaleDateString()}.`
+              : "Mark it when the customer pays. They'll see a Paid badge on their quote."}
+          </p>
         </div>
       )}
 

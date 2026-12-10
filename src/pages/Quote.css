@@ -40,3 +40,9 @@
   .section { padding: 0; }
   .quote-doc { box-shadow: none; border: 0; padding: 0; }
 }
+
+/* Paid badge on the customer's quote */
+.paid-badge { margin: 18px 0 0; padding: 12px 16px; border-radius: 8px; display: grid; gap: 2px; border: 2px solid; }
+.paid-badge b { font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.paid-paid { background: #e8f6ee; border-color: var(--green); color: #155c33; }
+.paid-deposit_paid { background: #fff7df; border-color: #c98a00; color: #6b4b00; }

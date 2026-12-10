@@ -132,6 +132,7 @@ router.patch("/appointments/:id", async (req, res, next) => {
              admin_notes = COALESCE(?2, admin_notes),
              proposed_slots = CASE WHEN ?1 IS NULL THEN proposed_slots ELSE NULL END,
              confirmed_at = CASE WHEN ?1 = 'confirmed' AND confirmed_at IS NULL THEN datetime('now') ELSE confirmed_at END,
+             completed_at = CASE WHEN ?1 = 'completed' AND completed_at IS NULL THEN datetime('now') ELSE completed_at END,
              updated_at = datetime('now')
          WHERE id = ?3 RETURNING *`
       )
@@ -366,6 +367,82 @@ router.post("/appointments/:id/notify-change", async (req, res, next) => {
     if (!env.RESEND_API_KEY) return res.status(503).json({ error: "Email isn't set up here." });
     await sendCustomerRescheduled(appt, env.BUSINESS_NAME, env.BUSINESS_PHONE);
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---------- Job records (warranty + payment) ----------
+
+const PAYMENT_STATUSES = ["unpaid", "deposit_paid", "paid"];
+
+// PUT /api/admin/appointments/:id/job  { work_summary, job_total_cents, warranty_until, payment_status }
+router.put("/appointments/:id/job", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "Bad id" });
+    const b = req.body ?? {};
+
+    const work = typeof b.work_summary === "string" ? b.work_summary.trim().slice(0, 2000) : "";
+    const total = b.job_total_cents === null || b.job_total_cents === "" || b.job_total_cents === undefined
+      ? null
+      : Math.round(Number(b.job_total_cents));
+    if (total !== null && (!Number.isInteger(total) || total < 0 || total > 100_000_000)) {
+      return res.status(400).json({ error: "Check the amount charged." });
+    }
+    const warranty = b.warranty_until ? String(b.warranty_until) : null;
+    if (warranty && !DATE_RE.test(warranty)) return res.status(400).json({ error: "Check the warranty date." });
+    const payment = b.payment_status ?? "unpaid";
+    if (!PAYMENT_STATUSES.includes(payment)) return res.status(400).json({ error: "Pick a payment status." });
+
+    const row = await db()
+      .prepare(
+        `UPDATE appointments
+         SET work_summary = ?, job_total_cents = ?, warranty_until = ?, payment_status = ?, updated_at = datetime('now')
+         WHERE id = ? RETURNING *`
+      )
+      .bind(work || null, total, warranty, payment, id)
+      .first();
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json(row);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/admin/warranty?q=smith  (completed jobs, newest first)
+router.get("/warranty", async (req, res, next) => {
+  try {
+    const q = String(req.query.q ?? "").trim().slice(0, 100);
+    const like = `%${q}%`;
+    const { results } = await db()
+      .prepare(
+        `SELECT id, date, start_time, end_time, name, phone, email, address, service, notes,
+                work_summary, job_total_cents, warranty_until, payment_status, completed_at
+         FROM appointments
+         WHERE status = 'completed'
+           ${q ? "AND (name LIKE ? OR phone LIKE ? OR email LIKE ? OR address LIKE ? OR work_summary LIKE ?)" : ""}
+         ORDER BY date DESC, start_time DESC LIMIT 200`
+      )
+      .bind(...(q ? [like, like, like, like, like] : []))
+      .all();
+    res.json({ today: nowLocal().date, jobs: results });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /api/admin/appointments/:id  (completed jobs are kept for warranty records)
+router.delete("/appointments/:id", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const appt = await db().prepare("SELECT status FROM appointments WHERE id = ?").bind(id).first();
+    if (!appt) return res.status(404).json({ error: "Not found" });
+    if (appt.status === "completed") {
+      return res.status(400).json({ error: "Completed jobs are kept for warranty records and can't be deleted." });
+    }
+    await db().prepare("DELETE FROM appointments WHERE id = ?").bind(id).run();
+    res.status(204).end();
   } catch (err) {
     next(err);
   }

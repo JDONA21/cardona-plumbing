@@ -52,7 +52,7 @@ router.get("/quotes", async (req, res, next) => {
     const valid = ["draft", "sent", "approved", "declined"].includes(status);
     const { results } = await db()
       .prepare(
-        `SELECT id, estimate_id, name, title, status, total_cents, sent_at, responded_at, created_at, updated_at
+        `SELECT id, estimate_id, name, title, status, payment_status, total_cents, sent_at, responded_at, created_at, updated_at
          FROM quotes ${valid ? "WHERE status = ?" : ""}
          ORDER BY created_at DESC LIMIT 200`
       )
@@ -177,15 +177,44 @@ router.post("/quotes/:id/send", async (req, res, next) => {
   }
 });
 
-// DELETE /api/admin/quotes/:id: only drafts
+// DELETE /api/admin/quotes/:id  (approved quotes are kept: they're the record of the job and payment)
 router.delete("/quotes/:id", async (req, res, next) => {
   try {
     const result = await db()
-      .prepare("DELETE FROM quotes WHERE id = ? AND status = 'draft'")
+      .prepare("DELETE FROM quotes WHERE id = ? AND status != 'approved'")
       .bind(Number(req.params.id))
       .run();
-    if (!result.meta.changes) return res.status(400).json({ error: "Only drafts can be deleted." });
+    if (!result.meta.changes) return res.status(400).json({ error: "Approved quotes are kept for your records and can't be deleted." });
     res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/admin/quotes/:id/payment  { payment_status: "unpaid" | "deposit_paid" | "paid" }
+router.post("/quotes/:id/payment", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const status = req.body?.payment_status;
+    if (!["unpaid", "deposit_paid", "paid"].includes(status)) return res.status(400).json({ error: "Bad payment status" });
+
+    const quote = await db().prepare("SELECT status, deposit_required FROM quotes WHERE id = ?").bind(id).first();
+    if (!quote) return res.status(404).json({ error: "Not found" });
+    if (quote.status === "draft") return res.status(400).json({ error: "Send the quote before marking it paid." });
+    if (status === "deposit_paid" && !quote.deposit_required) return res.status(400).json({ error: "This quote doesn't have a deposit." });
+
+    const row = await db()
+      .prepare(
+        `UPDATE quotes
+         SET payment_status = ?1,
+             deposit_paid_at = CASE WHEN ?1 IN ('deposit_paid', 'paid') THEN COALESCE(deposit_paid_at, CASE WHEN deposit_required THEN datetime('now') END) ELSE NULL END,
+             paid_at = CASE WHEN ?1 = 'paid' THEN COALESCE(paid_at, datetime('now')) ELSE NULL END,
+             updated_at = datetime('now')
+         WHERE id = ?2 RETURNING *`
+      )
+      .bind(status, id)
+      .first();
+    res.json(parseQuote(row));
   } catch (err) {
     next(err);
   }

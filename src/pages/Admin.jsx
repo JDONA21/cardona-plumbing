@@ -3,12 +3,14 @@ import EstimatesTab from "./admin/EstimatesTab.jsx";
 import AppointmentsTab from "./admin/AppointmentsTab.jsx";
 import AvailabilityTab from "./admin/AvailabilityTab.jsx";
 import QuotesTab from "./admin/QuotesTab.jsx";
+import WarrantyTab from "./admin/WarrantyTab.jsx";
 import "./Admin.css";
 
 const TABS = [
   { id: "appointments", label: "Appointments" },
   { id: "estimates", label: "Estimate requests" },
   { id: "quotes", label: "Quotes" },
+  { id: "warranty", label: "Warranty" },
   { id: "availability", label: "Availability" },
 ];
 
@@ -64,6 +66,7 @@ export default function Admin() {
           }}
         />
       )}
+      {tab === "warranty" && <WarrantyTab />}
       {tab === "availability" && <AvailabilityTab />}
     </section>
   );

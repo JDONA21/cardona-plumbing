@@ -2,6 +2,7 @@
 // Click an empty spot to book it, click a booking to see details.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatDate, formatTime, formatWindow } from "../../lib/format.js";
+import JobRecord from "./JobRecord.jsx";
 
 const LABELS = { booked: "Pending", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled", no_show: "No show" };
 const STATUSES = ["booked", "confirmed", "completed", "cancelled", "no_show"];
@@ -102,6 +103,19 @@ export default function ScheduleWeek({ refreshKey, onBookAt, onOpenInList }) {
     });
   }
 
+  async function removeAppt(a) {
+    if (!window.confirm(`Delete ${a.name}'s appointment on ${formatDate(a.date).long}? This can't be undone.`)) return;
+    const res = await fetch(`/api/admin/appointments/${a.id}`, { method: "DELETE" });
+    if (res.ok) {
+      setAppts((list) => list.filter((x) => x.id !== a.id));
+      setSelectedId(null);
+      setToast({ text: `Deleted ${a.name}'s appointment.` });
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setToast({ text: data.error || "Couldn't delete it." });
+    }
+  }
+
   async function undo() {
     const { appt, previous } = toast;
     setToast(null);
@@ -166,7 +180,7 @@ export default function ScheduleWeek({ refreshKey, onBookAt, onOpenInList }) {
         title={`${a.name} · ${a.service}`}
       >
         {custom && <span className="cal-time">{formatTime(a.start_time)}</span>}
-        <b>{a.name}</b>
+        <b>{a.name}{a.status === "completed" && a.payment_status === "paid" ? " · Paid" : ""}</b>
         <span>{a.service}</span>
       </button>
     );
@@ -318,6 +332,19 @@ export default function ScheduleWeek({ refreshKey, onBookAt, onOpenInList }) {
                 moveTo(selected, target);
               }}
             />
+          )}
+
+          {selected.status === "completed" && (
+            <JobRecord
+              key={selected.id}
+              appt={selected}
+              onSaved={(updated) => setAppts((list) => list.map((a) => (a.id === updated.id ? updated : a)))}
+            />
+          )}
+          {selected.status !== "completed" && (
+            <div className="danger-row">
+              <button className="btn-danger" onClick={() => removeAppt(selected)}>Delete appointment</button>
+            </div>
           )}
         </div>
       )}
