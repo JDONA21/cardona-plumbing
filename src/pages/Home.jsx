@@ -78,8 +78,8 @@ export default function Home() {
           <div>
             <h3>Upfront</h3>
             <p>
-              Clear estimates before any work starts. 50% deposit once you
-              approve.
+              Clear estimates before any work starts, so you know the price
+              upfront.
             </p>
           </div>
           <div>

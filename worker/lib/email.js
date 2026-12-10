@@ -146,8 +146,9 @@ export function sendQuoteToCustomer(q, link, businessName, businessPhone) {
     subject: `Your quote from ${businessName}${q.title ? `: ${q.title}` : ""}`,
     html: `<p>Hi ${escapeHtml(q.name.split(" ")[0])},</p>
       <p>Thanks for the opportunity. Here's your quote${q.title ? ` for <b>${escapeHtml(q.title.toLowerCase())}</b>` : ""}:</p>
-      <p style="font-size:18px"><b>Total: ${dollars(q.total_cents)}</b><br>
-      50% deposit to schedule: ${dollars(Math.round(q.total_cents / 2))}</p>
+      <p style="font-size:18px"><b>Total: ${dollars(q.total_cents)}</b>${
+        q.deposit_required ? `<br>50% deposit to schedule: ${dollars(Math.round(q.total_cents / 2))}` : ""
+      }</p>
       <p><a href="${escapeHtml(link)}">View the full quote and approve it online</a></p>
       <p>Questions? Call or text ${escapeHtml(businessPhone)}.</p>
       <p>— ${escapeHtml(businessName)}</p>`,
@@ -161,7 +162,7 @@ export function sendQuoteResponseToBusiness(q, response) {
     replyTo: q.email,
     subject: `Quote #${q.id} ${approved ? "APPROVED" : "declined"}: ${q.name}${q.title ? ` (${q.title})` : ""}`,
     html: `<h2>Quote #${q.id} was ${approved ? "approved" : "declined"}</h2>
-      ${approved ? "<p>Collect the 50% deposit and get it on the schedule.</p>" : ""}
+      ${approved ? `<p>${q.deposit_required ? "Collect the 50% deposit and get it on the schedule." : "No deposit needed. Get it on the schedule."}</p>` : ""}
       ${table([
         ["Customer", q.name],
         ["Phone", q.phone],
@@ -169,7 +170,7 @@ export function sendQuoteResponseToBusiness(q, response) {
         ["Address", q.address],
         ["Job", q.title],
         ["Total", dollars(q.total_cents)],
-        ["Deposit (50%)", dollars(Math.round(q.total_cents / 2))],
+        ["Deposit", q.deposit_required ? `${dollars(Math.round(q.total_cents / 2))} (50%)` : "Not required"],
         approved ? ["Approved by", q.approved_name] : ["Reason", q.decline_reason],
       ])}`,
   });

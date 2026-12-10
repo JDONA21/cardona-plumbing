@@ -35,6 +35,7 @@ function readForm(body) {
         notes: clean(body?.notes, 3000),
         items,
         tax_rate_bp: taxRateBp,
+        deposit_required: body?.deposit_required ? 1 : 0,
         ...computeTotals(items, taxRateBp),
       },
     };
@@ -84,12 +85,13 @@ router.post("/quotes", async (req, res, next) => {
     const row = await db()
       .prepare(
         `INSERT INTO quotes (estimate_id, name, phone, email, address, title, notes, items, tax_rate_bp,
-                             subtotal_cents, tax_cents, total_cents)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`
+                             subtotal_cents, tax_cents, total_cents, deposit_required)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`
       )
       .bind(
         estimateId, fields.name, fields.phone, fields.email, fields.address, fields.title, fields.notes,
-        JSON.stringify(fields.items), fields.tax_rate_bp, fields.subtotal_cents, fields.tax_cents, fields.total_cents
+        JSON.stringify(fields.items), fields.tax_rate_bp, fields.subtotal_cents, fields.tax_cents, fields.total_cents,
+        fields.deposit_required
       )
       .first();
     res.status(201).json(parseQuote(row));
@@ -114,12 +116,12 @@ router.put("/quotes/:id", async (req, res, next) => {
     const row = await db()
       .prepare(
         `UPDATE quotes SET name = ?, phone = ?, email = ?, address = ?, title = ?, notes = ?, items = ?, tax_rate_bp = ?,
-                subtotal_cents = ?, tax_cents = ?, total_cents = ?, updated_at = datetime('now')
+                subtotal_cents = ?, tax_cents = ?, total_cents = ?, deposit_required = ?, updated_at = datetime('now')
          WHERE id = ? RETURNING *`
       )
       .bind(
         fields.name, fields.phone, fields.email, fields.address, fields.title, fields.notes, JSON.stringify(fields.items),
-        fields.tax_rate_bp, fields.subtotal_cents, fields.tax_cents, fields.total_cents, id
+        fields.tax_rate_bp, fields.subtotal_cents, fields.tax_cents, fields.total_cents, fields.deposit_required, id
       )
       .first();
     res.json(parseQuote(row));

@@ -49,12 +49,16 @@ export default function QuoteDocument({ q, children }) {
         <div><span>Subtotal</span><span>{formatMoney(q.subtotal_cents)}</span></div>
         {q.tax_cents > 0 && <div><span>Tax ({q.tax_rate_bp / 100}%) on items marked *</span><span>{formatMoney(q.tax_cents)}</span></div>}
         <div className="grand"><span>Total</span><span>{formatMoney(q.total_cents)}</span></div>
-        <div className="deposit"><span>50% deposit to schedule</span><span>{formatMoney(q.deposit_cents)}</span></div>
+        {q.deposit_required && (
+          <div className="deposit"><span>50% deposit to schedule</span><span>{formatMoney(q.deposit_cents)}</span></div>
+        )}
       </div>
 
       {q.notes && <div className="quote-notes"><p className="small">Notes</p><p>{q.notes}</p></div>}
 
-      <p className="small quote-fine">{business.depositPolicy}</p>
+      {q.deposit_required && (
+        <p className="small quote-fine">A 50% deposit is due before this work is scheduled.</p>
+      )}
 
       {children}
     </div>

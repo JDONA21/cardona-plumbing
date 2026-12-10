@@ -10,7 +10,7 @@ function quoteLink(token) {
   return `${window.location.origin}/quote/${token}`;
 }
 
-export default function QuotesTab({ prefill, onPrefillUsed }) {
+export default function QuotesTab({ prefill, onPrefillUsed, onScheduleJob }) {
   const [list, setList] = useState([]);
   const [filter, setFilter] = useState("");
   const [editing, setEditing] = useState(null); // quote object, or {} for new
@@ -52,6 +52,7 @@ export default function QuotesTab({ prefill, onPrefillUsed }) {
     return (
       <QuoteEditor
         initial={editing}
+        onScheduleJob={onScheduleJob}
         onClose={() => {
           setEditing(null);
           load();
@@ -109,7 +110,7 @@ function toEditorLines(items) {
     : [blankLine()];
 }
 
-function QuoteEditor({ initial, onClose }) {
+function QuoteEditor({ initial, onClose, onScheduleJob }) {
   const [quote, setQuote] = useState(initial);
   const [form, setForm] = useState({
     name: initial.name || "",
@@ -121,6 +122,8 @@ function QuoteEditor({ initial, onClose }) {
     taxPercent: initial.id ? String((initial.tax_rate_bp || 0) / 100) : lastTaxPercent(),
   });
   const [lines, setLines] = useState(toEditorLines(initial.items || []));
+  const [deposit, setDeposit] = useState(initial.id ? !!initial.deposit_required : false);
+  const [depositTouched, setDepositTouched] = useState(!!initial.id); // once set by hand, stop auto-switching
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -136,6 +139,13 @@ function QuoteEditor({ initial, onClose }) {
   const taxRateBp = Math.round((Number(form.taxPercent) || 0) * 100);
   const safeItems = items.map((it) => ({ ...it, unit_cents: Number.isNaN(it.unit_cents) ? 0 : it.unit_cents }));
   const totals = quoteTotals(safeItems, taxRateBp);
+  const thresholdCents = (business.depositThreshold ?? 1000) * 100;
+  const autoDeposit = totals.total >= thresholdCents;
+
+  // New quotes: check the deposit box automatically once the total reaches the threshold
+  useEffect(() => {
+    if (!depositTouched) setDeposit(autoDeposit);
+  }, [autoDeposit, depositTouched]);
 
   function setField(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -162,6 +172,7 @@ function QuoteEditor({ initial, onClose }) {
       ...form,
       estimate_id: quote.estimate_id ?? undefined,
       tax_rate_bp: taxRateBp,
+      deposit_required: deposit,
       items: items.filter((it) => it.description || it.unit_cents),
     };
     const res = await fetch(quote.id ? `/api/admin/quotes/${quote.id}` : "/api/admin/quotes", {
@@ -240,7 +251,9 @@ function QuoteEditor({ initial, onClose }) {
       {locked && (
         <p className="notice">
           {quote.status === "approved"
-            ? `Approved by ${quote.approved_name} on ${new Date(quote.responded_at + "Z").toLocaleDateString()}. Collect the 50% deposit (${formatMoney(Math.round(quote.total_cents / 2))}) and schedule the job.`
+            ? `Approved by ${quote.approved_name} on ${new Date(quote.responded_at + "Z").toLocaleDateString()}. ${
+                quote.deposit_required ? `Collect the 50% deposit (${formatMoney(Math.round(quote.total_cents / 2))}) and schedule the job.` : "No deposit needed. Schedule the job."
+              }`
             : `Declined${quote.decline_reason ? `: "${quote.decline_reason}"` : "."}`}
         </p>
       )}
@@ -301,7 +314,21 @@ function QuoteEditor({ initial, onClose }) {
               <b>{formatMoney(totals.tax)}</b>
             </div>
             <div className="grand"><span>Total</span><b>{formatMoney(totals.total)}</b></div>
-            <div className="deposit"><span>50% deposit to schedule</span><b>{formatMoney(totals.deposit)}</b></div>
+            <label className="deposit-toggle">
+              <span>
+                <input
+                  type="checkbox"
+                  checked={deposit}
+                  onChange={(e) => {
+                    setDeposit(e.target.checked);
+                    setDepositTouched(true);
+                  }}
+                />{" "}
+                Require 50% deposit
+                <small> {depositTouched ? "(set by you)" : `(auto: on at ${formatMoney(thresholdCents)}+)`}</small>
+              </span>
+              <b>{deposit ? formatMoney(totals.deposit) : "—"}</b>
+            </label>
           </div>
         </div>
 
@@ -317,6 +344,25 @@ function QuoteEditor({ initial, onClose }) {
 
       {locked && (
         <div className="hero-actions">
+          {quote.status === "approved" && onScheduleJob && (
+            <button
+              className="btn btn-red"
+              onClick={() =>
+                onScheduleJob({
+                  name: quote.name,
+                  phone: quote.phone,
+                  email: quote.email,
+                  address: quote.address,
+                  service: quote.title || "",
+                  notes: `Quote #${quote.id} approved, ${formatMoney(quote.total_cents)}${
+                    quote.deposit_required ? `, 50% deposit ${formatMoney(Math.round(quote.total_cents / 2))}` : ""
+                  }`,
+                })
+              }
+            >
+              Schedule this job
+            </button>
+          )}
           <button
             className="btn btn-navy"
             onClick={() => {
@@ -365,12 +411,15 @@ function ReviewQuote({ quote, busy, error, onBack, onSend }) {
   quote.items.filter((it) => it.unit_cents === 0).forEach((it) => warnings.push(`"${it.description}" has a $0.00 price.`));
   if (quote.tax_rate_bp > 0 && !quote.items.some((it) => it.taxable)) warnings.push("A tax rate is set, but no lines are checked for tax.");
   if (quote.tax_rate_bp === 0 && quote.items.some((it) => it.taxable)) warnings.push("Some lines are checked for tax, but the tax rate is 0%.");
+  const threshold = (business.depositThreshold ?? 1000) * 100;
+  if (!quote.deposit_required && quote.total_cents >= threshold) warnings.push(`No deposit, even though the total is over ${formatMoney(threshold)}.`);
 
   const preview = {
     ...quote,
     number: quote.id,
     sent_at: null, // shows today's date, like it will when sent
-    deposit_cents: Math.round(quote.total_cents / 2),
+    deposit_required: !!quote.deposit_required,
+    deposit_cents: quote.deposit_required ? Math.round(quote.total_cents / 2) : 0,
   };
   const cantSend = !quote.email && !quote.phone;
 
