@@ -5,6 +5,7 @@ import express from "express";
 import { httpServerHandler } from "cloudflare:node";
 
 import estimatesRouter from "./routes/estimates.js";
+import uploadsRouter from "./routes/uploads.js";
 import adminRouter from "./routes/admin.js";
 import scheduleRouter from "./routes/schedule.js";
 import adminScheduleRouter from "./routes/adminSchedule.js";
@@ -21,6 +22,7 @@ app.get("/api/health", (req, res) => {
 
 // Public
 app.use("/api/estimates", estimatesRouter);
+app.use("/api/uploads", uploadsRouter);
 app.use("/api/schedule", scheduleRouter);
 app.use("/api/quotes", quotesRouter);
 

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { db } from "../db.js";
 import { sendEstimateEmail } from "../lib/email.js";
+import { MAX_PHOTOS, PHOTO_KEY_RE } from "./uploads.js";
 
 const router = Router();
 
@@ -39,6 +40,10 @@ router.post("/", async (req, res, next) => {
     if (estimate.phone.replace(/\D/g, "").length < 10) errors.phone = "Enter a valid phone number";
     if (estimate.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(estimate.email)) errors.email = "Enter a valid email";
     if (!SERVICES.includes(estimate.service)) errors.service = "Pick a service";
+
+    // Photo keys from /api/uploads/photo (optional)
+    const photoKeys = Array.isArray(req.body?.photos) ? req.body.photos.filter((k) => typeof k === "string" && PHOTO_KEY_RE.test(k)) : [];
+    if (photoKeys.length > MAX_PHOTOS) errors.photos = `Up to ${MAX_PHOTOS} photos`;
     if (Object.keys(errors).length) return res.status(400).json({ errors });
 
     const result = await db()
@@ -49,14 +54,27 @@ router.post("/", async (req, res, next) => {
       .bind(estimate.name, estimate.phone, estimate.email, estimate.address, estimate.service, estimate.message)
       .first();
 
+    // Attach the photos. Only photos uploaded through our form and not already used can be linked.
+    let photoCount = 0;
+    if (photoKeys.length) {
+      const linked = await db()
+        .prepare(
+          `UPDATE estimate_photos SET estimate_id = ?
+           WHERE estimate_id IS NULL AND r2_key IN (${photoKeys.map(() => "?").join(", ")})`
+        )
+        .bind(result.id, ...photoKeys)
+        .run();
+      photoCount = linked.meta.changes;
+    }
+
     // Email failure shouldn't lose the request; it's already saved in D1.
     try {
-      await sendEstimateEmail({ id: result.id, ...estimate });
+      await sendEstimateEmail({ id: result.id, ...estimate, photoCount });
     } catch (emailErr) {
       console.error("Estimate email failed:", emailErr);
     }
 
-    res.status(201).json({ ok: true, id: result.id });
+    res.status(201).json({ ok: true, id: result.id, photos: photoCount });
   } catch (err) {
     next(err);
   }

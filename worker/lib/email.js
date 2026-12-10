@@ -87,6 +87,7 @@ export function sendEstimateEmail(est) {
       ["Address", est.address],
       ["Service", est.service],
       ["Details", est.message],
+      ["Photos", est.photoCount ? `${est.photoCount} attached (see Admin → Estimate requests)` : "None"],
     ])}`,
   });
 }

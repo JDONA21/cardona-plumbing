@@ -58,6 +58,7 @@ export default function EstimatesTab({ onCreateQuote }) {
               <span className={`pill pill-${r.status}`}>{r.status}</span>
               <b>{r.name}</b>
               <span>{r.service}</span>
+              {r.photos?.length > 0 && <span className="small">📷 {r.photos.length}</span>}
               <span className="small">{new Date(r.created_at + "Z").toLocaleString()}</span>
             </button>
 
@@ -66,6 +67,18 @@ export default function EstimatesTab({ onCreateQuote }) {
                 <p><a href={`tel:${r.phone}`}>{r.phone}</a>{r.email && <> · <a href={`mailto:${r.email}`}>{r.email}</a></>}</p>
                 {r.address && <p>{r.address}</p>}
                 {r.message && <p className="message">{r.message}</p>}
+                {r.photos?.length > 0 && (
+                  <div className="admin-photos">
+                    {r.photos.map((key) => {
+                      const src = `/api/admin/photo?key=${encodeURIComponent(key)}`;
+                      return (
+                        <a key={key} href={src} target="_blank" rel="noreferrer" title="Open full size">
+                          <img src={src} alt="Customer photo" loading="lazy" />
+                        </a>
+                      );
+                    })}
+                  </div>
+                )}
                 {onCreateQuote && (
                   <div className="hero-actions">
                     <button className="btn btn-red" onClick={() => onCreateQuote(r)}>Create quote</button>
